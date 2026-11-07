@@ -13,6 +13,7 @@ import ItemLista from './ItemLista.jsx'
 import Form, { SelectorCantidad } from './Form.jsx'
 import HojaInferior from './HojaInferior.jsx'
 import Puntico from './Puntico.jsx'
+import FotoModal from './FotoModal.jsx'
 
 export default function ListaActual() {
   const { datos, cargando, error, reintentar } = useListaActual()
@@ -21,9 +22,14 @@ export default function ListaActual() {
   const [formAbierto, setFormAbierto] = useState(false)
   const [editando, setEditando] = useState(null)
   const [confirmarFin, setConfirmarFin] = useState(false)
+  const [foto, setFoto] = useState(null)
 
   const onMarcar = useCallback((item) => marcar({ itemId: item.id, cogido: !item.cogido }), [marcar])
   const onEditar = useCallback((item) => setEditando(item), [])
+  const onFoto = useCallback(
+    (item) => setFoto({ path: item.producto.foto_path, titulo: item.producto.nombre }),
+    [],
+  )
 
   return (
     <main className="space-y-4 p-4 pb-24">
@@ -72,7 +78,7 @@ export default function ListaActual() {
                   </h2>
                   <ul className="divide-y divide-borde overflow-hidden rounded-2xl border border-borde bg-tarjeta">
                     {items.map((item) => (
-                      <ItemLista key={item.id} item={item} onMarcar={onMarcar} onEditar={onEditar} />
+                      <ItemLista key={item.id} item={item} onMarcar={onMarcar} onEditar={onEditar} onFoto={onFoto} />
                     ))}
                   </ul>
                 </section>
@@ -97,6 +103,7 @@ export default function ListaActual() {
 
       {formAbierto && <Form onCerrar={() => setFormAbierto(false)} />}
       {editando && <EditarItem item={editando} onCerrar={() => setEditando(null)} />}
+      {foto && <FotoModal path={foto.path} titulo={foto.titulo} onCerrar={() => setFoto(null)} />}
       {confirmarFin && datos && (
         <ConfirmarFinalizar
           numCogidos={datos.numCogidos}

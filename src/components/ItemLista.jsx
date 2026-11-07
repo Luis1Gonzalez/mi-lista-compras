@@ -2,9 +2,9 @@ import { memo } from 'react'
 import { Check } from 'lucide-react'
 import { formatoCantidad } from '../lib/formato.js'
 import Puntico from './Puntico.jsx'
+import { Miniatura } from './FotoModal.jsx'
 
-// La miniatura de la foto (y FotoModal) llega en la fase 6.
-function ItemLista({ item, onMarcar, onEditar }) {
+function ItemLista({ item, onMarcar, onEditar, onFoto }) {
   const { producto, cogido } = item
 
   return (
@@ -39,6 +39,17 @@ function ItemLista({ item, onMarcar, onEditar }) {
           {item.nota && <> · {item.nota}</>}
         </span>
       </button>
+
+      {producto.foto_path && (
+        <button
+          type="button"
+          onClick={() => onFoto(item)}
+          aria-label={`Ver foto de ${producto.nombre}`}
+          className="mr-2 shrink-0"
+        >
+          <Miniatura path={producto.foto_path} nombre={producto.nombre} />
+        </button>
+      )}
 
       <Puntico miembro={item.anadidoPor} />
     </li>

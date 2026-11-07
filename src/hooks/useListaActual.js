@@ -3,7 +3,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase.js'
 import { avisar, mensajeError } from '../lib/avisos.js'
 import { normalizar } from '../lib/formato.js'
-import { CLAVE_PRODUCTOS, useCategorias, useProductos } from './useCatalogo.js'
+import { CLAVE_PRODUCTOS, borrarFotos, useCategorias, useProductos } from './useCatalogo.js'
 import { useAuth, useMiembros } from './useAuth.js'
 
 export const CLAVE_LISTA = ['lista']
@@ -222,6 +222,7 @@ export function registrarMutacionesLista(qc) {
         p_precio: v.precio,
         p_cantidad: v.cantidad,
         p_nota: v.nota || null,
+        p_foto_path: v.fotoPath ?? null,
         p_product_id: v.productId,
         p_item_id: v.itemId,
       }),
@@ -236,7 +237,7 @@ export function registrarMutacionesLista(qc) {
           category_id: v.categoryId,
           unidad: v.unidad,
           precio: v.precio,
-          foto_path: null,
+          foto_path: v.fotoPath ?? null,
           estado: 'provisional',
           creado_por: v.userId,
           updated_at: new Date().toISOString(),
@@ -245,15 +246,19 @@ export function registrarMutacionesLista(qc) {
       qc.setQueryData(CLAVE_LISTA, (lista = []) => [...lista, itemOptimista(v)])
       return { previo }
     },
-    onSuccess: (res, _v, contexto) => {
+    onSuccess: (res, v, contexto) => {
       if (res?.estado === 'producto_existe') {
         restaurar(qc, contexto)
+        borrarFotos([v.fotoPath])
         avisar(`«${res.product?.nombre}» ya existe. Búscalo en el buscador para añadirlo.`, 'error')
       } else if (res?.estado === 'sumado') {
         avisar(`Se sumó a «${res.item?.producto_nombre}», que ya había añadido ${res.item?.anadido_por_nombre ?? 'otra persona'}`)
       }
     },
-    onError: alFallar(qc),
+    onError: (error, v, contexto) => {
+      borrarFotos([v.fotoPath])
+      alFallar(qc)(error, v, contexto)
+    },
     onSettled: invalidar(qc, CLAVE_LISTA, CLAVE_PRODUCTOS),
   })
 

@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react'
-import { Check, ChevronLeft, Minus, Plus, Search } from 'lucide-react'
-import { useCategorias, useProductos } from '../hooks/useCatalogo.js'
+import { Check, ChevronLeft, LoaderCircle, Minus, Plus, Search } from 'lucide-react'
+import { useAuth } from '../hooks/useAuth.js'
+import { subirFoto, useCategorias, useProductos } from '../hooks/useCatalogo.js'
 import { useAgregarItem, useCrearProvisional, useListaActual } from '../hooks/useListaActual.js'
+import { mensajeError } from '../lib/avisos.js'
 import {
-  UNIDADES,
+  cantidadInicial,
   formatoCantidad,
   formatoEuros,
   leerCantidad,
@@ -14,8 +16,9 @@ import {
 } from '../lib/formato.js'
 import HojaInferior from './HojaInferior.jsx'
 import AvisoDuplicado from './AvisoDuplicado.jsx'
-
-const cantidadInicial = (unidad) => (unidad === 'g' || unidad === 'ml' ? '100' : '1')
+import { CampoPrecio, SelectorFoto, SelectorUnidad } from './FormProducto.jsx'
+import { Mensaje } from './PantallaAuth.jsx'
+import { FotoGrande, Miniatura } from './FotoModal.jsx'
 
 // Hoja para añadir productos a la lista actual. Se queda abierta tras añadir,
 // para poder meter varios seguidos.
@@ -128,6 +131,7 @@ function PasoBuscar({ texto, setTexto, ultimo, onElegir, onCrear }) {
           return (
             <li key={p.id}>
               <button type="button" onClick={() => onElegir(p)} className="flex min-h-14 w-full items-center gap-3 py-2.5 text-left">
+                <Miniatura path={p.foto_path} nombre={p.nombre} />
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-2">
                     <span className="truncate font-medium">{p.nombre}</span>
@@ -169,7 +173,7 @@ function PasoCantidad({ producto, onListo, onVolver }) {
   const { datos } = useListaActual()
   const [agregar] = useAgregarItem()
   const { data: categorias = [] } = useCategorias()
-  const [cantidad, setCantidad] = useState(cantidadInicial(producto.unidad))
+  const [cantidad, setCantidad] = useState(String(cantidadInicial(producto.unidad)))
   const [nota, setNota] = useState('')
   const [duplicado, setDuplicado] = useState(null)
 
@@ -192,6 +196,8 @@ function PasoCantidad({ producto, onListo, onVolver }) {
   return (
     <form onSubmit={enviar} className="space-y-5">
       <BotonVolver onClick={onVolver} />
+
+      <FotoGrande path={producto.foto_path} nombre={producto.nombre} alto="h-44" />
 
       <p className="text-sm text-texto-sec">
         {categoria} · {producto.precio != null ? `${formatoEuros(producto.precio)}/${producto.unidad}` : 'sin precio'}
@@ -236,10 +242,11 @@ function PasoCantidad({ producto, onListo, onVolver }) {
 }
 
 // ---------------------------------------------------------------------
-// Paso 2 (alternativo): crear un producto provisional
-// La foto opcional se añade en la fase 6 (necesita la subida a Storage).
+// Paso 2 (alternativo): crear un producto provisional.
+// La foto se sube antes de crear el producto (en la v1 necesita conexión).
 // ---------------------------------------------------------------------
 function PasoCrear({ nombreInicial, onListo, onVolver, onElegirExistente }) {
+  const { miembro } = useAuth()
   const { data: productos = [] } = useProductos()
   const { data: categorias = [] } = useCategorias()
   const [crear] = useCrearProvisional()
@@ -251,6 +258,9 @@ function PasoCrear({ nombreInicial, onListo, onVolver, onElegirExistente }) {
   const [precio, setPrecio] = useState('')
   const [cantidad, setCantidad] = useState('1')
   const [nota, setNota] = useState('')
+  const [foto, setFoto] = useState(null)
+  const [subiendo, setSubiendo] = useState(false)
+  const [error, setError] = useState('')
 
   const nombreLimpio = nombre.trim()
   const existente = productos.find((p) => normalizar(p.nombre) === normalizar(nombreLimpio))
@@ -264,9 +274,23 @@ function PasoCrear({ nombreInicial, onListo, onVolver, onElegirExistente }) {
     valorPrecio !== undefined &&
     valorCantidad !== null
 
-  function enviar(e) {
+  async function enviar(e) {
     e.preventDefault()
-    if (!valido) return
+    if (!valido || subiendo) return
+
+    let fotoPath = null
+    if (foto) {
+      setError('')
+      setSubiendo(true)
+      try {
+        fotoPath = await subirFoto({ householdId: miembro.household_id, carpeta: 'provisional', foto })
+      } catch (err) {
+        setError(mensajeError(err))
+        setSubiendo(false)
+        return
+      }
+    }
+
     crear({
       productId: nuevoId(),
       itemId: nuevoId(),
@@ -276,6 +300,7 @@ function PasoCrear({ nombreInicial, onListo, onVolver, onElegirExistente }) {
       precio: valorPrecio,
       cantidad: valorCantidad,
       nota: nota.trim(),
+      fotoPath,
     })
     onListo(nombreLimpio)
   }
@@ -324,24 +349,7 @@ function PasoCrear({ nombreInicial, onListo, onVolver, onElegirExistente }) {
         </select>
       </div>
 
-      <fieldset>
-        <legend className="etiqueta">Unidad</legend>
-        <div className="flex flex-wrap gap-2">
-          {UNIDADES.map((u) => (
-            <button
-              key={u}
-              type="button"
-              onClick={() => setUnidad(u)}
-              aria-pressed={unidad === u}
-              className={`min-h-11 rounded-xl border px-3.5 text-sm font-medium transition-colors ${
-                unidad === u ? 'border-texto bg-texto text-white' : 'border-borde bg-tarjeta text-texto'
-              }`}
-            >
-              {u}
-            </button>
-          ))}
-        </div>
-      </fieldset>
+      <SelectorUnidad valor={unidad} onChange={setUnidad} />
 
       <div>
         <label htmlFor="cantidad-nueva" className="etiqueta">
@@ -350,23 +358,7 @@ function PasoCrear({ nombreInicial, onListo, onVolver, onElegirExistente }) {
         <SelectorCantidad id="cantidad-nueva" valor={cantidad} onChange={setCantidad} unidad={unidad} />
       </div>
 
-      <div>
-        <label htmlFor="precio-nuevo" className="etiqueta">
-          Precio por {unidad} <span className="font-normal text-texto-sec">(opcional)</span>
-        </label>
-        <div className="relative">
-          <input
-            id="precio-nuevo"
-            className="campo pr-10"
-            inputMode="decimal"
-            placeholder="0,00"
-            value={precio}
-            onChange={(e) => setPrecio(e.target.value)}
-          />
-          <span className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-texto-sec">€</span>
-        </div>
-        {valorPrecio === undefined && <p className="mt-1.5 text-xs text-rosa-borde">Precio no válido</p>}
-      </div>
+      <CampoPrecio id="precio-nuevo" unidad={unidad} valor={precio} onChange={setPrecio} />
 
       <div>
         <label htmlFor="nota-nueva" className="etiqueta">
@@ -375,12 +367,17 @@ function PasoCrear({ nombreInicial, onListo, onVolver, onElegirExistente }) {
         <input id="nota-nueva" className="campo" maxLength={100} value={nota} onChange={(e) => setNota(e.target.value)} />
       </div>
 
+      <SelectorFoto nueva={foto} onCambiar={setFoto} onQuitar={() => setFoto(null)} />
+
       <p className="text-xs text-texto-sec">
         Se añade a la lista ya, y el administrador lo revisará para pasarlo al catálogo.
       </p>
 
-      <button type="submit" className="boton-principal" disabled={!valido}>
-        Crear y añadir
+      <Mensaje>{error}</Mensaje>
+
+      <button type="submit" className="boton-principal" disabled={!valido || subiendo}>
+        {subiendo && <LoaderCircle className="size-5 animate-spin" aria-hidden="true" />}
+        {subiendo ? 'Subiendo foto…' : 'Crear y añadir'}
       </button>
     </form>
   )

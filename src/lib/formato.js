@@ -32,6 +32,11 @@ export function pasoCantidad(unidad) {
   return 1
 }
 
+// Cantidad propuesta al añadir un producto
+export function cantidadInicial(unidad) {
+  return unidad === 'g' || unidad === 'ml' ? 100 : 1
+}
+
 // Acepta "1,5" o "1.5". Devuelve null si no es una cantidad válida (> 0, máx. 3 decimales)
 export function leerCantidad(texto) {
   const n = Number(String(texto).trim().replace(',', '.'))
