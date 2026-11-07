@@ -162,6 +162,32 @@ export function useBorrarProducto() {
   })
 }
 
+// Reordenar categorías (owner). Optimista y en serie, para que varios toques
+// seguidos lleguen en orden.
+export function useReordenarCategorias() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    scope: { id: 'categorias' },
+    mutationFn: async (ids) => {
+      const { error } = await supabase.rpc('reordenar_categorias', { p_ids: ids })
+      if (error) throw error
+    },
+    onMutate: async (ids) => {
+      await queryClient.cancelQueries({ queryKey: CLAVE_CATEGORIAS })
+      const previo = queryClient.getQueryData(CLAVE_CATEGORIAS)
+      const porId = new Map((previo ?? []).map((c) => [c.id, c]))
+      queryClient.setQueryData(
+        CLAVE_CATEGORIAS,
+        ids.map((id, i) => ({ ...porId.get(id), orden: i + 1 })),
+      )
+      return { previo }
+    },
+    onError: (_e, _ids, contexto) => queryClient.setQueryData(CLAVE_CATEGORIAS, contexto?.previo),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: CLAVE_CATEGORIAS }),
+  })
+}
+
 // Sugerir foto o precio (cualquier miembro)
 export function useSugerir() {
   const queryClient = useQueryClient()

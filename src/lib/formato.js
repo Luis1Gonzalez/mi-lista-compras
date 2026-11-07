@@ -64,6 +64,25 @@ export function nuevoId() {
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`
 }
 
+const fechaCorta = new Intl.DateTimeFormat('es-ES', {
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+  hour: '2-digit',
+  minute: '2-digit',
+})
+
+// "sáb, 8 nov, 21:30"
+export function formatoFecha(fecha) {
+  return fechaCorta.format(new Date(fecha))
+}
+
+// "caduca en 47 h" / "caduca en 20 min"
+export function quedan(fecha, ahora = Date.now()) {
+  const minutos = Math.max(0, Math.round((new Date(fecha).getTime() - ahora) / 60_000))
+  return minutos >= 60 ? `${Math.floor(minutos / 60)} h` : `${minutos} min`
+}
+
 export function haceCuanto(fecha, ahora = Date.now()) {
   const minutos = Math.floor((ahora - new Date(fecha).getTime()) / 60_000)
   if (minutos < 1) return 'ahora mismo'

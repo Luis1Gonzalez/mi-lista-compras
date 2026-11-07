@@ -1,5 +1,5 @@
 import { createContext, createElement, useCallback, useContext, useEffect, useMemo, useState } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase.js'
 
 export const CLAVE_MIEMBROS = ['miembros']
@@ -143,9 +143,89 @@ export function useMiembros() {
   return useQuery({
     queryKey: CLAVE_MIEMBROS,
     queryFn: async () => {
-      const { data, error } = await supabase.from('members').select('user_id, nombre, color, rol')
+      const { data, error } = await supabase
+        .from('members')
+        .select('user_id, nombre, color, rol, created_at')
+        .order('created_at')
       if (error) throw error
       return data
     },
+  })
+}
+
+// Cambiar el propio nombre (RLS + permiso de columna: solo `nombre` y solo el tuyo)
+export function useCambiarNombre() {
+  const queryClient = useQueryClient()
+  const { user, recargarPerfil } = useAuth()
+
+  return useMutation({
+    mutationFn: async (nombre) => {
+      const { error } = await supabase.from('members').update({ nombre: nombre.trim() }).eq('user_id', user.id)
+      if (error) throw error
+    },
+    onSuccess: () => recargarPerfil(),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: CLAVE_MIEMBROS }),
+  })
+}
+
+// ---------------------------------------------------------------------
+// Solo owner (la BD lo comprueba en cada RPC)
+// ---------------------------------------------------------------------
+
+export const CLAVE_INVITACIONES = ['invitaciones']
+
+// Activas: sin usar, sin revocar y sin caducar. Nunca se pide el hash.
+export function useInvitaciones() {
+  const { esOwner } = useAuth()
+  return useQuery({
+    queryKey: CLAVE_INVITACIONES,
+    enabled: esOwner,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('invitaciones')
+        .select('id, created_at, expira_at')
+        .is('usada_at', null)
+        .eq('revocada', false)
+        .gt('expira_at', new Date().toISOString())
+        .order('created_at', { ascending: false })
+      if (error) throw error
+      return data
+    },
+  })
+}
+
+// Devuelve { id, token, expira_at }. El token en claro solo existe en esta respuesta.
+export function useCrearInvitacion() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async () => {
+      const { data, error } = await supabase.rpc('crear_invitacion')
+      if (error) throw error
+      return data
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: CLAVE_INVITACIONES }),
+  })
+}
+
+export function useRevocarInvitacion() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (id) => {
+      const { error } = await supabase.rpc('revocar_invitacion', { p_id: id })
+      if (error) throw error
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: CLAVE_INVITACIONES }),
+  })
+}
+
+// Borra su cuenta: se cierran todas sus sesiones y pierde el acceso al instante
+export function useExpulsarMiembro() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (userId) => {
+      const { error } = await supabase.rpc('expulsar_miembro', { p_user_id: userId })
+      if (error) throw error
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: CLAVE_MIEMBROS }),
   })
 }
