@@ -1,5 +1,8 @@
 import { createContext, createElement, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase.js'
+
+export const CLAVE_MIEMBROS = ['miembros']
 
 const AuthContext = createContext(null)
 
@@ -21,6 +24,7 @@ export function traducirError(error) {
 }
 
 export function AuthProvider({ children }) {
+  const queryClient = useQueryClient()
   const [session, setSession] = useState(null)
   const [cargandoSesion, setCargandoSesion] = useState(true)
   // Guardamos para qué usuario se cargó el perfil, así sabemos si está pendiente
@@ -61,8 +65,9 @@ export function AuthProvider({ children }) {
     // scope local: solo cierra este dispositivo
     await supabase.auth.signOut({ scope: 'local' })
     setPerfil({ userId: null, miembro: null, error: null })
-    // Fase 9: aquí también queryClient.clear() y borrar la persistencia de IndexedDB
-  }, [])
+    queryClient.clear()
+    // Fase 9: borrar también la persistencia de IndexedDB
+  }, [queryClient])
 
   const registrar = useCallback(
     async ({ token, nombre, email, password }) => {
@@ -131,4 +136,16 @@ export function useAuth() {
   const ctx = useContext(AuthContext)
   if (!ctx) throw new Error('useAuth debe usarse dentro de <AuthProvider>')
   return ctx
+}
+
+// Miembros del hogar (para el puntico de color y los nombres)
+export function useMiembros() {
+  return useQuery({
+    queryKey: CLAVE_MIEMBROS,
+    queryFn: async () => {
+      const { data, error } = await supabase.from('members').select('user_id, nombre, color, rol')
+      if (error) throw error
+      return data
+    },
+  })
 }

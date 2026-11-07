@@ -1,0 +1,68 @@
+import { useEffect } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { supabase } from '../lib/supabase.js'
+import { CLAVE_HOGAR, CLAVE_LISTA } from './useListaActual.js'
+import { CLAVE_PRODUCTOS } from './useCatalogo.js'
+
+// Escucha los cambios del hogar y refresca las consultas afectadas.
+// RLS filtra los eventos: solo llegan los del propio hogar.
+export function useRealtime(householdId) {
+  const queryClient = useQueryClient()
+
+  useEffect(() => {
+    if (!householdId) return
+
+    // Agrupa ráfagas de eventos (p. ej. al finalizar una compra) en un solo refresco
+    const temporizadores = new Map()
+    const refrescar = (...claves) => {
+      for (const clave of claves) {
+        const id = clave.join('|')
+        clearTimeout(temporizadores.get(id))
+        temporizadores.set(
+          id,
+          setTimeout(() => {
+            // Si hay mutaciones nuestras en curso, ellas ya refrescan al terminar;
+            // refrescar ahora pisaría el estado optimista.
+            if (queryClient.isMutating() === 0) queryClient.invalidateQueries({ queryKey: clave })
+          }, 250),
+        )
+      }
+    }
+
+    const filtro = `household_id=eq.${householdId}`
+    const canal = supabase
+      .channel(`hogar-${householdId}`)
+      // Un ítem nuevo puede ser de un producto provisional que aún no tenemos
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'list_items', filter: filtro }, () =>
+        refrescar(CLAVE_LISTA, CLAVE_PRODUCTOS),
+      )
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'list_items', filter: filtro }, () =>
+        refrescar(CLAVE_LISTA),
+      )
+      // Los DELETE no admiten filtro en Supabase Realtime; solo traen el id
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'list_items' }, () => refrescar(CLAVE_LISTA))
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'products', filter: filtro }, () =>
+        refrescar(CLAVE_PRODUCTOS),
+      )
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'products', filter: filtro }, () =>
+        refrescar(CLAVE_PRODUCTOS),
+      )
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'products' }, () =>
+        refrescar(CLAVE_PRODUCTOS, CLAVE_LISTA),
+      )
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'households', filter: `id=eq.${householdId}` },
+        () => refrescar(CLAVE_HOGAR),
+      )
+      .subscribe((estado) => {
+        // Al (re)conectar puede que nos hayamos perdido eventos
+        if (estado === 'SUBSCRIBED') refrescar(CLAVE_LISTA, CLAVE_PRODUCTOS, CLAVE_HOGAR)
+      })
+
+    return () => {
+      temporizadores.forEach(clearTimeout)
+      supabase.removeChannel(canal)
+    }
+  }, [householdId, queryClient])
+}

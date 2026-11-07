@@ -1,9 +1,260 @@
-// Pendiente: se implementa en su fase.
+import { useCallback, useEffect, useState } from 'react'
+import { LoaderCircle, Plus, ShoppingBasket, ShoppingCart, Trash2 } from 'lucide-react'
+import {
+  useEditarItem,
+  useFinalizarCompra,
+  useHogar,
+  useListaActual,
+  useMarcarCogido,
+  useQuitarItem,
+} from '../hooks/useListaActual.js'
+import { formatoEuros, haceCuanto, leerCantidad } from '../lib/formato.js'
+import ItemLista from './ItemLista.jsx'
+import Form, { SelectorCantidad } from './Form.jsx'
+import HojaInferior from './HojaInferior.jsx'
+import Puntico from './Puntico.jsx'
+
 export default function ListaActual() {
+  const { datos, cargando, error, reintentar } = useListaActual()
+  const { data: hogar } = useHogar()
+  const [marcar] = useMarcarCogido()
+  const [formAbierto, setFormAbierto] = useState(false)
+  const [editando, setEditando] = useState(null)
+  const [confirmarFin, setConfirmarFin] = useState(false)
+
+  const onMarcar = useCallback((item) => marcar({ itemId: item.id, cogido: !item.cogido }), [marcar])
+  const onEditar = useCallback((item) => setEditando(item), [])
+
   return (
-    <main className="p-4">
-      <h1 className="text-xl font-semibold">Lista</h1>
-      <p className="mt-1 text-sm text-texto-sec">En construcción.</p>
+    <main className="space-y-4 p-4 pb-24">
+      <header className="flex items-baseline justify-between gap-3">
+        <h1 className="text-2xl font-semibold tracking-tight">Lista</h1>
+        {hogar?.nombre && <span className="truncate text-sm text-texto-sec">{hogar.nombre}</span>}
+      </header>
+
+      {cargando ? (
+        <div className="flex justify-center py-16">
+          <LoaderCircle className="size-8 animate-spin text-texto-sec" aria-label="Cargando" />
+        </div>
+      ) : error && !datos ? (
+        <div className="rounded-2xl border border-borde bg-tarjeta p-5 text-center">
+          <p className="text-sm text-texto-sec">No se ha podido cargar la lista.</p>
+          <button type="button" className="boton-secundario mt-4" onClick={reintentar}>
+            Reintentar
+          </button>
+        </div>
+      ) : (
+        <>
+          <Totales totales={datos.totales} />
+
+          {datos.compra && <FranjaCompra compra={datos.compra} onFinalizar={() => setConfirmarFin(true)} />}
+
+          {datos.vacia ? (
+            <div className="flex flex-col items-center py-16 text-center">
+              <ShoppingBasket className="size-12 text-borde" strokeWidth={1.5} aria-hidden="true" />
+              <p className="mt-3 font-medium">La lista está vacía</p>
+              <p className="mt-1 text-sm text-texto-sec">Pulsa + para añadir lo que haga falta.</p>
+            </div>
+          ) : (
+            datos.grupos.map(({ categoria, items }) => {
+              const pendientes = items.filter((i) => !i.cogido).length
+              return (
+                <section key={categoria.id} aria-labelledby={`cat-${categoria.id}`}>
+                  <h2
+                    id={`cat-${categoria.id}`}
+                    className="mb-1.5 px-1 text-xs font-semibold tracking-wide text-texto-sec uppercase"
+                  >
+                    {categoria.nombre}
+                    <span className="font-normal normal-case">
+                      {' '}
+                      · {pendientes ? `${pendientes} pendiente${pendientes > 1 ? 's' : ''}` : 'todo cogido'}
+                    </span>
+                  </h2>
+                  <ul className="divide-y divide-borde overflow-hidden rounded-2xl border border-borde bg-tarjeta">
+                    {items.map((item) => (
+                      <ItemLista key={item.id} item={item} onMarcar={onMarcar} onEditar={onEditar} />
+                    ))}
+                  </ul>
+                </section>
+              )
+            })
+          )}
+        </>
+      )}
+
+      <button
+        type="button"
+        onClick={() => setFormAbierto(true)}
+        aria-label="Añadir producto"
+        className="fixed z-20 flex size-14 items-center justify-center rounded-full bg-texto text-white shadow-lg transition active:scale-95"
+        style={{
+          bottom: 'calc(5rem + env(safe-area-inset-bottom) + 0.75rem)',
+          right: 'max(1rem, calc((100vw - 32rem) / 2 + 1rem))',
+        }}
+      >
+        <Plus className="size-7" />
+      </button>
+
+      {formAbierto && <Form onCerrar={() => setFormAbierto(false)} />}
+      {editando && <EditarItem item={editando} onCerrar={() => setEditando(null)} />}
+      {confirmarFin && datos && (
+        <ConfirmarFinalizar
+          numCogidos={datos.numCogidos}
+          numPendientes={datos.numPendientes}
+          onCerrar={() => setConfirmarFin(false)}
+        />
+      )}
     </main>
+  )
+}
+
+function Totales({ totales }) {
+  const { pendiente, cogido, sinPrecio } = totales
+  return (
+    <section aria-label="Totales" className="grid grid-cols-2 gap-3">
+      <div className="rounded-2xl border border-borde bg-tarjeta p-3">
+        <p className="text-xs text-texto-sec">Pendiente</p>
+        <p className="text-xl font-semibold tabular-nums">{formatoEuros(pendiente)}</p>
+      </div>
+      <div className="rounded-2xl border border-cogido bg-cogido/40 p-3">
+        <p className="text-xs text-cogido-borde">Cogido</p>
+        <p className="text-xl font-semibold text-cogido-borde tabular-nums">{formatoEuros(cogido)}</p>
+      </div>
+      {sinPrecio > 0 && (
+        <p className="col-span-2 px-1 text-xs text-texto-sec">
+          Faltan precios en {sinPrecio === 1 ? '1 producto' : `${sinPrecio} productos`} (no suman al total).
+        </p>
+      )}
+    </section>
+  )
+}
+
+function useAhora(intervalo = 30_000) {
+  const [ahora, setAhora] = useState(Date.now)
+  useEffect(() => {
+    const t = setInterval(() => setAhora(Date.now()), intervalo)
+    return () => clearInterval(t)
+  }, [intervalo])
+  return ahora
+}
+
+function FranjaCompra({ compra, onFinalizar }) {
+  const ahora = useAhora()
+  return (
+    <section className="flex items-center gap-3 rounded-2xl border border-menta bg-menta/40 p-3">
+      <ShoppingCart className="size-5 shrink-0 text-menta-borde" aria-hidden="true" />
+      <div className="min-w-0 flex-1 text-sm">
+        <p className="font-semibold">Compra en curso</p>
+        <p className="flex items-center gap-1.5 text-texto-sec">
+          <span className="truncate">iniciada por {compra.iniciadaPor?.nombre ?? 'alguien'}</span>
+          <Puntico miembro={compra.iniciadaPor} />
+          <span className="shrink-0">{haceCuanto(compra.iniciadaAt, ahora)}</span>
+        </p>
+      </div>
+      <button
+        type="button"
+        onClick={onFinalizar}
+        className="min-h-11 shrink-0 rounded-xl bg-menta-borde px-3 text-sm font-semibold text-white active:scale-95"
+      >
+        Finalizar compra
+      </button>
+    </section>
+  )
+}
+
+function ConfirmarFinalizar({ numCogidos, numPendientes, onCerrar }) {
+  const [finalizar] = useFinalizarCompra()
+  return (
+    <HojaInferior titulo="¿Finalizar la compra?" onCerrar={onCerrar}>
+      <div className="space-y-2 text-sm text-texto-sec">
+        <p>
+          Se quitan de la lista {numCogidos === 1 ? 'el producto cogido' : `los ${numCogidos} productos cogidos`}.
+        </p>
+        {numPendientes > 0 && (
+          <p>
+            {numPendientes === 1 ? 'El pendiente se queda' : `Los ${numPendientes} pendientes se quedan`} para la
+            próxima.
+          </p>
+        )}
+        <p>Los productos nuevos que ya no estén en la lista se descartan.</p>
+      </div>
+      <div className="mt-5 space-y-3">
+        <button
+          type="button"
+          className="boton-principal"
+          onClick={() => {
+            finalizar()
+            onCerrar()
+          }}
+        >
+          Finalizar compra
+        </button>
+        <button type="button" className="boton-secundario" onClick={onCerrar}>
+          Cancelar
+        </button>
+      </div>
+    </HojaInferior>
+  )
+}
+
+function EditarItem({ item, onCerrar }) {
+  const [editar] = useEditarItem()
+  const [quitar] = useQuitarItem()
+  const { producto } = item
+  const [cantidad, setCantidad] = useState(String(item.cantidad).replace('.', ','))
+  const [nota, setNota] = useState(item.nota ?? '')
+  const valor = leerCantidad(cantidad)
+
+  function guardar(e) {
+    e.preventDefault()
+    if (!valor) return
+    editar({ itemId: item.id, cantidad: valor, nota: nota.trim() })
+    onCerrar()
+  }
+
+  return (
+    <HojaInferior titulo={producto.nombre} onCerrar={onCerrar}>
+      <form onSubmit={guardar} className="space-y-5">
+        <p className="flex items-center gap-2 text-sm text-texto-sec">
+          <Puntico miembro={item.anadidoPor} />
+          Lo añadió {item.anadidoPor?.nombre ?? 'un antiguo miembro'}
+        </p>
+
+        <div>
+          <label htmlFor="editar-cantidad" className="etiqueta">
+            Cantidad
+          </label>
+          <SelectorCantidad id="editar-cantidad" valor={cantidad} onChange={setCantidad} unidad={producto.unidad} />
+        </div>
+
+        <div>
+          <label htmlFor="editar-nota" className="etiqueta">
+            Nota <span className="font-normal text-texto-sec">(opcional)</span>
+          </label>
+          <input
+            id="editar-nota"
+            className="campo"
+            maxLength={100}
+            value={nota}
+            onChange={(e) => setNota(e.target.value)}
+          />
+        </div>
+
+        <button type="submit" className="boton-principal" disabled={!valor}>
+          Guardar
+        </button>
+        <button
+          type="button"
+          className="boton-secundario text-rosa-borde"
+          onClick={() => {
+            quitar({ itemId: item.id })
+            onCerrar()
+          }}
+        >
+          <Trash2 className="size-5" aria-hidden="true" />
+          Quitar de la lista
+        </button>
+      </form>
+    </HojaInferior>
   )
 }

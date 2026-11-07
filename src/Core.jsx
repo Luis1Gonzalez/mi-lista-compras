@@ -8,9 +8,16 @@ import ListaActual from './components/ListaActual.jsx'
 import Catalogo from './components/Catalogo.jsx'
 import Aprobaciones from './components/Aprobaciones.jsx'
 import Ajustes from './components/Ajustes.jsx'
+import Avisos from './components/Avisos.jsx'
+import { useAuth } from './hooks/useAuth.js'
+import { useRealtime } from './hooks/useRealtime.js'
 
-// Layout de la zona privada: contenido + Navbar inferior fija
+// Layout de la zona privada: contenido + Navbar inferior fija.
+// Aquí vive la suscripción a Realtime mientras haya sesión.
 function LayoutPrivado() {
+  const { miembro } = useAuth()
+  useRealtime(miembro?.household_id)
+
   return (
     <>
       <div className="pb-[calc(5rem+env(safe-area-inset-bottom))]">
@@ -49,6 +56,7 @@ export default function Core() {
 
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      <Avisos />
     </div>
   )
 }
