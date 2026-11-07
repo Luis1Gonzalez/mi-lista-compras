@@ -78,7 +78,7 @@ export function FotoGrande({ path, nombre, alto = 'h-52' }) {
   )
 }
 
-const TAMANOS = { sm: 'size-10 rounded-lg', md: 'size-14 rounded-xl' }
+const TAMANOS = { sm: 'size-10 rounded-lg', md: 'size-14 rounded-xl', lg: 'size-24 rounded-xl' }
 
 // Miniatura con placeholder si no hay foto
 export function Miniatura({ path, nombre, tamano = 'sm' }) {

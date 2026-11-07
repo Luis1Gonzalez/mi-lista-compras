@@ -77,6 +77,21 @@ export async function subirFoto({ householdId, carpeta, productId, foto }) {
   return path
 }
 
+// Copia una foto (de provisional/ o sugerencias/) a catalogo/{productId}/.
+// En esas carpetas el miembro que la subió puede borrarla; en catalogo/ solo el owner.
+export async function copiarACatalogo({ path, householdId, productId }) {
+  const ext = path.split('.').pop()
+  const destino = `${householdId}/catalogo/${productId}/${nuevoId()}.${ext}`
+  const { error } = await supabase.storage.from(BUCKET).copy(path, destino)
+  if (error) {
+    console.error('Copiar foto:', error.message)
+    throw errorUsuario('No se ha podido copiar la foto al catálogo')
+  }
+  return destino
+}
+
+export const carpetaDe = (path) => path?.split('/')[1] ?? null
+
 // No bloquea si falla: como mucho queda una foto huérfana
 export async function borrarFotos(paths) {
   const lista = paths.filter(Boolean)

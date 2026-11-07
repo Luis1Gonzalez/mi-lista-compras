@@ -243,10 +243,12 @@ function PasoCantidad({ producto, onListo, onVolver }) {
 
 // ---------------------------------------------------------------------
 // Paso 2 (alternativo): crear un producto provisional.
+// Los miembros solo dan lo básico; precio y foto los completa el owner al
+// revisarlo en Aprobaciones. El owner sí puede ponerlos ya.
 // La foto se sube antes de crear el producto (en la v1 necesita conexión).
 // ---------------------------------------------------------------------
 function PasoCrear({ nombreInicial, onListo, onVolver, onElegirExistente }) {
-  const { miembro } = useAuth()
+  const { miembro, esOwner } = useAuth()
   const { data: productos = [] } = useProductos()
   const { data: categorias = [] } = useCategorias()
   const [crear] = useCrearProvisional()
@@ -264,7 +266,7 @@ function PasoCrear({ nombreInicial, onListo, onVolver, onElegirExistente }) {
 
   const nombreLimpio = nombre.trim()
   const existente = productos.find((p) => normalizar(p.nombre) === normalizar(nombreLimpio))
-  const valorPrecio = leerPrecio(precio)
+  const valorPrecio = esOwner ? leerPrecio(precio) : null
   const valorCantidad = leerCantidad(cantidad)
   const valido =
     nombreLimpio.length >= 1 &&
@@ -279,7 +281,7 @@ function PasoCrear({ nombreInicial, onListo, onVolver, onElegirExistente }) {
     if (!valido || subiendo) return
 
     let fotoPath = null
-    if (foto) {
+    if (esOwner && foto) {
       setError('')
       setSubiendo(true)
       try {
@@ -358,7 +360,7 @@ function PasoCrear({ nombreInicial, onListo, onVolver, onElegirExistente }) {
         <SelectorCantidad id="cantidad-nueva" valor={cantidad} onChange={setCantidad} unidad={unidad} />
       </div>
 
-      <CampoPrecio id="precio-nuevo" unidad={unidad} valor={precio} onChange={setPrecio} />
+      {esOwner && <CampoPrecio id="precio-nuevo" unidad={unidad} valor={precio} onChange={setPrecio} />}
 
       <div>
         <label htmlFor="nota-nueva" className="etiqueta">
@@ -367,10 +369,12 @@ function PasoCrear({ nombreInicial, onListo, onVolver, onElegirExistente }) {
         <input id="nota-nueva" className="campo" maxLength={100} value={nota} onChange={(e) => setNota(e.target.value)} />
       </div>
 
-      <SelectorFoto nueva={foto} onCambiar={setFoto} onQuitar={() => setFoto(null)} />
+      {esOwner && <SelectorFoto nueva={foto} onCambiar={setFoto} onQuitar={() => setFoto(null)} />}
 
       <p className="text-xs text-texto-sec">
-        Se añade a la lista ya, y el administrador lo revisará para pasarlo al catálogo.
+        {esOwner
+          ? 'Se añade a la lista ya. Apruébalo desde Aprobaciones para pasarlo al catálogo.'
+          : 'Se añade a la lista ya. El administrador le pondrá precio y foto y lo pasará al catálogo.'}
       </p>
 
       <Mensaje>{error}</Mensaje>

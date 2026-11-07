@@ -1,17 +1,21 @@
 import { useEffect, useRef, useState } from 'react'
 import { Camera, LoaderCircle, RefreshCw, Trash2 } from 'lucide-react'
 import { useCategorias, useFotoUrl, useGuardarProducto, useProductos } from '../hooks/useCatalogo.js'
+import { useAprobarProducto } from '../hooks/useSugerencias.js'
 import { comprimirImagen } from '../lib/imagenes.js'
 import { avisar, mensajeError } from '../lib/avisos.js'
 import { UNIDADES, leerPrecio, normalizar } from '../lib/formato.js'
 import HojaInferior from './HojaInferior.jsx'
 import { Mensaje } from './PantallaAuth.jsx'
 
-// Crear (producto = null) o editar un producto del catálogo. Solo owner.
-export default function FormProducto({ producto, onCerrar }) {
+// Solo owner. Tres usos:
+//  · crear (producto = null) · editar · revisar y aprobar un provisional (aprobar = true)
+export default function FormProducto({ producto, onCerrar, aprobar = false }) {
   const { data: productos = [] } = useProductos()
   const { data: categorias = [] } = useCategorias()
-  const guardar = useGuardarProducto()
+  const guardarProducto = useGuardarProducto()
+  const aprobarProducto = useAprobarProducto()
+  const guardar = aprobar ? aprobarProducto : guardarProducto
 
   const general = categorias.find((c) => c.nombre === 'general') ?? categorias.at(-1)
   const [nombre, setNombre] = useState(producto?.nombre ?? '')
@@ -39,15 +43,24 @@ export default function FormProducto({ producto, onCerrar }) {
       },
       {
         onSuccess: () => {
-          avisar(producto ? 'Producto guardado' : `«${nombreLimpio}» añadido al catálogo`)
+          avisar(
+            aprobar
+              ? `«${nombreLimpio}» aprobado y añadido al catálogo`
+              : producto
+                ? 'Producto guardado'
+                : `«${nombreLimpio}» añadido al catálogo`,
+          )
           onCerrar()
         },
       },
     )
   }
 
+  const titulo = aprobar ? 'Revisar producto nuevo' : producto ? 'Editar producto' : 'Nuevo producto'
+  const textoBoton = aprobar ? 'Aprobar y pasar al catálogo' : producto ? 'Guardar cambios' : 'Crear producto'
+
   return (
-    <HojaInferior titulo={producto ? 'Editar producto' : 'Nuevo producto'} onCerrar={onCerrar}>
+    <HojaInferior titulo={titulo} onCerrar={onCerrar}>
       <form onSubmit={enviar} className="space-y-5">
         <SelectorFoto
           rutaActual={quitarFoto ? null : producto?.foto_path}
@@ -103,7 +116,7 @@ export default function FormProducto({ producto, onCerrar }) {
 
         <button type="submit" className="boton-principal" disabled={!valido || guardar.isPending}>
           {guardar.isPending && <LoaderCircle className="size-5 animate-spin" aria-hidden="true" />}
-          {producto ? 'Guardar cambios' : 'Crear producto'}
+          {textoBoton}
         </button>
       </form>
     </HojaInferior>

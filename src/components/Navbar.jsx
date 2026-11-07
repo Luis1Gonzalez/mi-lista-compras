@@ -1,6 +1,7 @@
 import { NavLink } from 'react-router-dom'
 import { BookOpen, ClipboardCheck, ListChecks, Settings } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth.js'
+import { usePendientesAprobacion } from '../hooks/useSugerencias.js'
 
 const ENLACES = [
   { to: '/', etiqueta: 'Lista', Icono: ListChecks, end: true },
@@ -9,9 +10,9 @@ const ENLACES = [
   { to: '/ajustes', etiqueta: 'Ajustes', Icono: Settings },
 ]
 
-// El badge de pendientes de Aprobaciones llega en la fase 7.
 export default function Navbar() {
   const { esOwner } = useAuth()
+  const pendientes = usePendientesAprobacion()
   const visibles = ENLACES.filter((e) => !e.soloOwner || esOwner)
 
   return (
@@ -34,13 +35,21 @@ export default function Navbar() {
               {({ isActive }) => (
                 <>
                   <span
-                    className={`flex h-8 w-14 items-center justify-center rounded-full transition-colors ${
+                    className={`relative flex h-8 w-14 items-center justify-center rounded-full transition-colors ${
                       isActive ? 'bg-fondo' : ''
                     }`}
                   >
-                    <Icono className="size-[22px]" strokeWidth={isActive ? 2.4 : 1.9} aria-hidden="true" />
+                    <Icono className="size-5.5" strokeWidth={isActive ? 2.4 : 1.9} aria-hidden="true" />
+                    {to === '/aprobaciones' && pendientes > 0 && (
+                      <span className="absolute -top-1 right-1.5 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-rosa-borde px-1 text-[10px] leading-none font-bold text-white">
+                        {pendientes > 99 ? '99+' : pendientes}
+                      </span>
+                    )}
                   </span>
-                  {etiqueta}
+                  <span>
+                    {etiqueta}
+                    {to === '/aprobaciones' && pendientes > 0 && <span className="sr-only"> ({pendientes} pendientes)</span>}
+                  </span>
                 </>
               )}
             </NavLink>

@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase.js'
 import { CLAVE_HOGAR, CLAVE_LISTA } from './useListaActual.js'
-import { CLAVE_PRODUCTOS } from './useCatalogo.js'
+import { CLAVE_PRODUCTOS, CLAVE_SUGERENCIAS } from './useCatalogo.js'
 
 // Escucha los cambios del hogar y refresca las consultas afectadas.
 // RLS filtra los eventos: solo llegan los del propio hogar.
@@ -50,6 +50,16 @@ export function useRealtime(householdId) {
       .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'products' }, () =>
         refrescar(CLAVE_PRODUCTOS, CLAVE_LISTA),
       )
+      // Sugerencias: RLS solo deja ver las propias, o todas si eres owner
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'sugerencias', filter: filtro }, () =>
+        refrescar(CLAVE_SUGERENCIAS),
+      )
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'sugerencias', filter: filtro }, () =>
+        refrescar(CLAVE_SUGERENCIAS),
+      )
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'sugerencias' }, () =>
+        refrescar(CLAVE_SUGERENCIAS),
+      )
       .on(
         'postgres_changes',
         { event: 'UPDATE', schema: 'public', table: 'households', filter: `id=eq.${householdId}` },
@@ -57,7 +67,7 @@ export function useRealtime(householdId) {
       )
       .subscribe((estado) => {
         // Al (re)conectar puede que nos hayamos perdido eventos
-        if (estado === 'SUBSCRIBED') refrescar(CLAVE_LISTA, CLAVE_PRODUCTOS, CLAVE_HOGAR)
+        if (estado === 'SUBSCRIBED') refrescar(CLAVE_LISTA, CLAVE_PRODUCTOS, CLAVE_HOGAR, CLAVE_SUGERENCIAS)
       })
 
     return () => {

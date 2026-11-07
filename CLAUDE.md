@@ -124,7 +124,7 @@ mi-lista-compras/
 - Se elige el producto, la cantidad (su unidad viene del producto) y una nota opcional.
 - **Duplicado:** si el producto ya está **pendiente** en la lista, se abre `AvisoDuplicado`: "La leche ya está en la lista (2 ud, la añadió Luis)", con dos opciones: **Sumar cantidad** o **Fue un error**.
   - Si el producto está **cogido** en la compra actual, no cuenta como duplicado y se crea un pendiente nuevo.
-- **Producto que no existe:** aparece "Crear «X»" con nombre, categoría (por defecto *general*), unidad y, opcionalmente, precio y foto. Se crea como **provisional** y solo vive en la lista hasta que el owner lo apruebe.
+- **Producto que no existe:** aparece "Crear «X»" con nombre, categoría (por defecto *general*), unidad, cantidad y nota. Los **miembros no ven precio ni foto** (el owner los completa al revisarlo en Aprobaciones); el owner sí puede ponerlos opcionalmente. Se crea como **provisional** y solo vive en la lista hasta que el owner lo apruebe.
 
 ### Catálogo (`Catalogo.jsx`) — solo lo administra el owner
 - Productos aprobados por categoría, con buscador y botón **+** para añadirlos rápido a la lista actual (este botón lo puede usar cualquier miembro).
