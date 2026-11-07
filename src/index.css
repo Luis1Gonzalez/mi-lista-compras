@@ -41,3 +41,32 @@
     -webkit-tap-highlight-color: transparent;
   }
 }
+
+@layer components {
+  /* text-base (16 px) evita que iOS haga zoom al enfocar el campo */
+  .campo {
+    @apply w-full rounded-xl border border-borde bg-tarjeta px-4 py-3 text-base text-texto
+      placeholder:text-texto-sec/70 outline-none transition
+      focus:border-texto-sec focus:ring-2 focus:ring-borde;
+  }
+
+  .etiqueta {
+    @apply mb-1.5 block text-sm font-medium text-texto;
+  }
+
+  .boton-principal {
+    @apply flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-texto px-4
+      text-base font-semibold text-white transition active:scale-[0.98]
+      disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .boton-secundario {
+    @apply flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-borde
+      bg-tarjeta px-4 text-base font-medium text-texto transition active:scale-[0.98]
+      disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .enlace {
+    @apply font-medium text-texto underline decoration-borde underline-offset-4;
+  }
+}

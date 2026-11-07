@@ -1,11 +1,14 @@
 import { BrowserRouter } from 'react-router-dom'
+import { AuthProvider } from './hooks/useAuth.js'
 import Core from './Core.jsx'
 
-// Aquí se irán añadiendo los proveedores: QueryClient persistido (fase 9) y sesión (fase 4).
+// El QueryClient persistido se añade en la fase 9.
 export default function App() {
   return (
     <BrowserRouter>
-      <Core />
+      <AuthProvider>
+        <Core />
+      </AuthProvider>
     </BrowserRouter>
   )
 }
