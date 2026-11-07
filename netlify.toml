@@ -4,3 +4,6 @@
 
 [build.environment]
   NODE_VERSION = "22"
+  # La URL y la clave publishable de Supabase van en el JS a propósito (son
+  # públicas; la seguridad está en RLS). Que el escáner de secretos no las bloquee.
+  SECRETS_SCAN_OMIT_KEYS = "VITE_SUPABASE_URL,VITE_SUPABASE_ANON_KEY"
