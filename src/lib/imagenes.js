@@ -1,4 +1,3 @@
-import imageCompression from 'browser-image-compression'
 import { errorUsuario } from './avisos.js'
 
 const OPCIONES = {
@@ -20,6 +19,8 @@ export async function comprimirImagen(archivo) {
 
   let blob
   try {
+    // La librería solo se descarga cuando hace falta
+    const { default: imageCompression } = await import('browser-image-compression')
     blob = await imageCompression(archivo, { ...OPCIONES, fileType: 'image/webp' })
     if (blob.type !== 'image/webp') {
       blob = await imageCompression(archivo, { ...OPCIONES, fileType: 'image/jpeg' })

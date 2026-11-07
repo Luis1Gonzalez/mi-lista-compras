@@ -70,7 +70,13 @@ export function useRealtime(householdId) {
         if (estado === 'SUBSCRIBED') refrescar(CLAVE_LISTA, CLAVE_PRODUCTOS, CLAVE_HOGAR, CLAVE_SUGERENCIAS)
       })
 
+    // Al volver la señal: refrescar todo (Realtime se reconecta solo y,
+    // al hacerlo, el callback de subscribe vuelve a refrescar)
+    const alVolver = () => refrescar(CLAVE_LISTA, CLAVE_PRODUCTOS, CLAVE_HOGAR, CLAVE_SUGERENCIAS)
+    window.addEventListener('online', alVolver)
+
     return () => {
+      window.removeEventListener('online', alVolver)
       temporizadores.forEach(clearTimeout)
       supabase.removeChannel(canal)
     }

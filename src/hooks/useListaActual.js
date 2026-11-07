@@ -11,7 +11,9 @@ export const CLAVE_HOGAR = ['hogar']
 
 const COLUMNAS_ITEM = 'id, product_id, cantidad, nota, anadido_por, cogido, cogido_por, cogido_at, created_at'
 
-// Todas las mutaciones de la lista comparten "scope": se ejecutan en orden,
+// Las mutaciones de la lista usan networkMode 'online': sin conexión se aplican
+// en pantalla (optimistas) y quedan en pausa hasta que vuelve la señal.
+// Todas comparten "scope": se ejecutan en orden,
 // una tras otra. Así "gana el último cambio" y, sin conexión, se reenvían
 // en el mismo orden en que se hicieron.
 const SCOPE_LISTA = { id: 'lista' }
@@ -180,6 +182,7 @@ export function registrarMutacionesLista(qc) {
   // (lo añadió otro hace un momento, o estábamos sin conexión) se suma y se avisa.
   qc.setMutationDefaults(['agregarItem'], {
     scope: SCOPE_LISTA,
+    networkMode: 'online',
     mutationFn: (v) =>
       rpc('agregar_item', {
         p_product_id: v.productId,
@@ -214,6 +217,7 @@ export function registrarMutacionesLista(qc) {
   // Crear producto provisional + su ítem
   qc.setMutationDefaults(['crearProvisional'], {
     scope: SCOPE_LISTA,
+    networkMode: 'online',
     mutationFn: (v) =>
       rpc('crear_producto_provisional', {
         p_nombre: v.nombre,
@@ -265,6 +269,7 @@ export function registrarMutacionesLista(qc) {
   // Marcar / desmarcar cogido
   qc.setMutationDefaults(['marcarCogido'], {
     scope: SCOPE_LISTA,
+    networkMode: 'online',
     mutationFn: (v) => rpc('marcar_cogido', { p_item_id: v.itemId, p_cogido: v.cogido }),
     onMutate: async (v) => {
       const previo = await instantanea(qc, [CLAVE_LISTA, CLAVE_HOGAR])
@@ -306,6 +311,7 @@ export function registrarMutacionesLista(qc) {
   // Editar cantidad / nota
   qc.setMutationDefaults(['editarItem'], {
     scope: SCOPE_LISTA,
+    networkMode: 'online',
     mutationFn: async (v) => {
       const { error } = await supabase
         .from('list_items')
@@ -327,6 +333,7 @@ export function registrarMutacionesLista(qc) {
   // Quitar de la lista
   qc.setMutationDefaults(['quitarItem'], {
     scope: SCOPE_LISTA,
+    networkMode: 'online',
     mutationFn: async (v) => {
       const { error } = await supabase.from('list_items').delete().eq('id', v.itemId)
       if (error) throw error
@@ -343,6 +350,7 @@ export function registrarMutacionesLista(qc) {
   // Finalizar compra: fuera cogidos y provisionales que se quedan sin ítems
   qc.setMutationDefaults(['finalizarCompra'], {
     scope: SCOPE_LISTA,
+    networkMode: 'online',
     mutationFn: () => rpc('finalizar_compra'),
     onMutate: async () => {
       const previo = await instantanea(qc, [CLAVE_LISTA, CLAVE_PRODUCTOS, CLAVE_HOGAR])

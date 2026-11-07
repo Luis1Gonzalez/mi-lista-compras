@@ -45,7 +45,7 @@ export default function FotoModal({ path, titulo, onCerrar }) {
             <ImageOff className="size-5" /> No se ha podido cargar la foto
           </p>
         ) : (
-          <img src={url} alt={titulo} className="max-h-full max-w-full rounded-xl object-contain" />
+          <img src={url} crossOrigin="anonymous" alt={titulo} className="max-h-full max-w-full rounded-xl object-contain" />
         )}
       </div>
     </div>,
@@ -68,7 +68,7 @@ export function FotoGrande({ path, nombre, alto = 'h-52' }) {
         aria-label={`Ver foto de ${nombre} en grande`}
       >
         {url ? (
-          <img src={url} alt={nombre} className="size-full object-cover" />
+          <img src={url} crossOrigin="anonymous" alt={nombre} className="size-full object-cover" />
         ) : (
           <LoaderCircle className="size-6 animate-spin text-texto-sec" aria-hidden="true" />
         )}
@@ -86,7 +86,7 @@ export function Miniatura({ path, nombre, tamano = 'sm' }) {
   return (
     <span className={`flex shrink-0 items-center justify-center overflow-hidden bg-fondo ${TAMANOS[tamano]}`}>
       {url ? (
-        <img src={url} alt={nombre} loading="lazy" className="size-full object-cover" />
+        <img src={url} crossOrigin="anonymous" alt={nombre} loading="lazy" className="size-full object-cover" />
       ) : (
         <Package className="size-5 text-borde" aria-hidden="true" />
       )}

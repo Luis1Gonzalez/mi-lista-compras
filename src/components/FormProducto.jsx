@@ -209,7 +209,7 @@ export function SelectorFoto({ rutaActual, nueva, onCambiar, onQuitar }) {
         <div className="space-y-2">
           <div className="flex h-44 items-center justify-center overflow-hidden rounded-2xl bg-fondo">
             {preview ? (
-              <img src={preview} alt="Foto del producto" className="size-full object-cover" />
+              <img src={preview} crossOrigin="anonymous" alt="Foto del producto" className="size-full object-cover" />
             ) : (
               <LoaderCircle className="size-6 animate-spin text-texto-sec" aria-label="Cargando" />
             )}

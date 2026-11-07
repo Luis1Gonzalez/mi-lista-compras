@@ -1,6 +1,7 @@
 import { createContext, createElement, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase.js'
+import { borrarCacheLocal } from '../lib/persistencia.js'
 
 export const CLAVE_MIEMBROS = ['miembros']
 
@@ -27,8 +28,6 @@ export function AuthProvider({ children }) {
   const queryClient = useQueryClient()
   const [session, setSession] = useState(null)
   const [cargandoSesion, setCargandoSesion] = useState(true)
-  // Guardamos para qué usuario se cargó el perfil, así sabemos si está pendiente
-  const [perfil, setPerfil] = useState({ userId: null, miembro: null, error: null })
 
   useEffect(() => {
     // onAuthStateChange emite INITIAL_SESSION al suscribirse, no hace falta getSession().
@@ -42,19 +41,20 @@ export function AuthProvider({ children }) {
 
   const userId = session?.user?.id ?? null
 
-  const cargarPerfil = useCallback(async (uid) => {
-    const { data, error } = await supabase
-      .from('members')
-      .select('user_id, household_id, nombre, color, rol')
-      .eq('user_id', uid)
-      .maybeSingle()
-    if (error) console.error('Cargar perfil:', error.message)
-    setPerfil({ userId: uid, miembro: data ?? null, error: error ? traducirError(error) : null })
-  }, [])
-
-  useEffect(() => {
-    if (userId) cargarPerfil(userId)
-  }, [userId, cargarPerfil])
+  // Perfil en React Query: se persiste y la app abre también sin conexión
+  const perfil = useQuery({
+    queryKey: ['perfil', userId],
+    enabled: Boolean(userId),
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('members')
+        .select('user_id, household_id, nombre, color, rol')
+        .eq('user_id', userId)
+        .maybeSingle()
+      if (error) throw error
+      return data ?? null
+    },
+  })
 
   const iniciarSesion = useCallback(async (email, password) => {
     const { error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password })
@@ -64,9 +64,7 @@ export function AuthProvider({ children }) {
   const cerrarSesion = useCallback(async () => {
     // scope local: solo cierra este dispositivo
     await supabase.auth.signOut({ scope: 'local' })
-    setPerfil({ userId: null, miembro: null, error: null })
-    queryClient.clear()
-    // Fase 9: borrar también la persistencia de IndexedDB
+    await borrarCacheLocal(queryClient)
   }, [queryClient])
 
   const registrar = useCallback(
@@ -104,12 +102,21 @@ export function AuthProvider({ children }) {
     if (error) throw new Error(traducirError(error))
   }, [])
 
-  const recargarPerfil = useCallback(() => {
-    if (userId) return cargarPerfil(userId)
-  }, [userId, cargarPerfil])
+  const { refetch } = perfil
+  const recargarPerfil = useCallback(() => refetch(), [refetch])
 
-  const perfilAlDia = perfil.userId === userId
-  const miembro = perfilAlDia ? perfil.miembro : null
+  const miembro = userId ? (perfil.data ?? null) : null
+  // Primera vez en este dispositivo y sin conexión: no hay perfil guardado
+  const sinConexionSinCache = perfil.isPending && perfil.fetchStatus === 'paused'
+  const errorPerfil =
+    userId && perfil.data === undefined
+      ? perfil.isError
+        ? traducirError(perfil.error)
+        : sinConexionSinCache
+          ? 'Sin conexión. Conéctate para entrar la primera vez'
+          : null
+      : null
+  const cargando = cargandoSesion || (userId !== null && perfil.isPending && !sinConexionSinCache)
 
   const value = useMemo(
     () => ({
@@ -117,8 +124,8 @@ export function AuthProvider({ children }) {
       user: session?.user ?? null,
       miembro,
       esOwner: miembro?.rol === 'owner',
-      errorPerfil: perfilAlDia ? perfil.error : null,
-      cargando: cargandoSesion || (userId !== null && !perfilAlDia),
+      errorPerfil,
+      cargando,
       iniciarSesion,
       cerrarSesion,
       registrar,
@@ -126,7 +133,7 @@ export function AuthProvider({ children }) {
       cambiarPassword,
       recargarPerfil,
     }),
-    [session, miembro, perfilAlDia, perfil.error, cargandoSesion, userId, iniciarSesion, cerrarSesion, registrar, pedirRestablecer, cambiarPassword, recargarPerfil],
+    [session, miembro, errorPerfil, cargando, iniciarSesion, cerrarSesion, registrar, pedirRestablecer, cambiarPassword, recargarPerfil],
   )
 
   return createElement(AuthContext.Provider, { value }, children)

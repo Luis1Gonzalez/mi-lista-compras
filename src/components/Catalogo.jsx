@@ -194,7 +194,7 @@ function FichaProducto({ producto, categoria, enLista, esOwner, onCerrar, onEdit
             aria-label="Ver foto en grande"
           >
             {url ? (
-              <img src={url} alt={producto.nombre} className="size-full object-cover" />
+              <img src={url} crossOrigin="anonymous" alt={producto.nombre} className="size-full object-cover" />
             ) : (
               <LoaderCircle className="size-6 animate-spin text-texto-sec" />
             )}
