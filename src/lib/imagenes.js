@@ -10,6 +10,49 @@ const OPCIONES = {
 
 const LIMITE_BUCKET = 2 * 1024 * 1024
 
+function cargarImagen(src) {
+  return new Promise((resolver, rechazar) => {
+    const img = new Image()
+    img.onload = () => resolver(img)
+    img.onerror = () => rechazar(errorUsuario('No se ha podido leer la imagen. Prueba con otra foto'))
+    img.src = src
+  })
+}
+
+// Recorta y gira la imagen según lo elegido en el editor.
+// `area` viene de react-easy-crop (píxeles, relativa a la imagen ya girada).
+// Las fotos del móvil son enormes: se trabaja como mucho a 2400 px para no
+// agotar la memoria del lienzo (luego comprimirImagen la deja en 1200 px).
+export async function recortarImagen(src, area, rotacion = 0) {
+  const img = await cargarImagen(src)
+  const rad = (rotacion * Math.PI) / 180
+  const seno = Math.abs(Math.sin(rad))
+  const coseno = Math.abs(Math.cos(rad))
+  const anchoGirado = img.naturalWidth * coseno + img.naturalHeight * seno
+  const altoGirado = img.naturalWidth * seno + img.naturalHeight * coseno
+  const escala = Math.min(1, 2400 / Math.max(anchoGirado, altoGirado))
+
+  const girada = document.createElement('canvas')
+  girada.width = Math.round(anchoGirado * escala)
+  girada.height = Math.round(altoGirado * escala)
+  const ctx = girada.getContext('2d')
+  ctx.scale(escala, escala)
+  ctx.translate(anchoGirado / 2, altoGirado / 2)
+  ctx.rotate(rad)
+  ctx.drawImage(img, -img.naturalWidth / 2, -img.naturalHeight / 2)
+
+  const salida = document.createElement('canvas')
+  salida.width = Math.max(1, Math.round(area.width * escala))
+  salida.height = Math.max(1, Math.round(area.height * escala))
+  salida
+    .getContext('2d')
+    .drawImage(girada, area.x * escala, area.y * escala, area.width * escala, area.height * escala, 0, 0, salida.width, salida.height)
+
+  const blob = await new Promise((resolver) => salida.toBlob(resolver, 'image/jpeg', 0.92))
+  if (!blob) throw errorUsuario('No se ha podido preparar la foto')
+  return new File([blob], 'foto.jpg', { type: 'image/jpeg' })
+}
+
 // Comprime a WebP (máx. 1200 px, ~200 KB). Algunos Safari no saben codificar
 // WebP y devuelven PNG; en ese caso se repite en JPEG.
 export async function comprimirImagen(archivo) {

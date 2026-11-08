@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
-import { Camera, LoaderCircle, RefreshCw, Trash2 } from 'lucide-react'
+import { Suspense, lazy, useEffect, useRef, useState } from 'react'
+import { Camera, Crop, LoaderCircle, RefreshCw, Trash2 } from 'lucide-react'
 import { useCategorias, useFotoUrl, useGuardarProducto, useProductos } from '../hooks/useCatalogo.js'
 import { useAprobarProducto } from '../hooks/useSugerencias.js'
 import { comprimirImagen } from '../lib/imagenes.js'
@@ -7,6 +7,9 @@ import { avisar, mensajeError } from '../lib/avisos.js'
 import { UNIDADES, leerPrecio, normalizar } from '../lib/formato.js'
 import HojaInferior from './HojaInferior.jsx'
 import { Mensaje } from './PantallaAuth.jsx'
+
+// El editor (y su librería) solo se descarga cuando se elige una foto
+const EditorFoto = lazy(() => import('./EditorFoto.jsx'))
 
 // Solo owner. Tres usos:
 //  · crear (producto = null) · editar · revisar y aprobar un provisional (aprobar = true)
@@ -173,27 +176,46 @@ export function CampoPrecio({ id, unidad, valor, onChange, opcional = true }) {
   )
 }
 
-// Elegir foto (cámara o galería). Comprime al elegirla y enseña la vista previa.
-// nueva = { blob, tipo, ext, preview } | null
+// Elegir foto (cámara o galería). Al elegirla se abre el editor (recortar y
+// girar); al confirmar se comprime y se enseña la vista previa.
+// nueva = { blob, tipo, ext, preview, original } | null
 export function SelectorFoto({ rutaActual, nueva, onCambiar, onQuitar }) {
   const inputRef = useRef(null)
+  const originalesRef = useRef(new Set())
+  const [editando, setEditando] = useState(null) // URL de la foto original a editar
   const [procesando, setProcesando] = useState(false)
   const [error, setError] = useState('')
   const { data: urlActual } = useFotoUrl(nueva ? null : rutaActual)
   const preview = nueva?.preview ?? (rutaActual ? urlActual : null)
 
-  // Libera la URL temporal de la vista previa
+  // Libera las URLs temporales: la vista previa al cambiarla, los originales al salir
   useEffect(() => () => nueva?.preview && URL.revokeObjectURL(nueva.preview), [nueva])
+  useEffect(() => {
+    const originales = originalesRef.current
+    return () => originales.forEach((url) => URL.revokeObjectURL(url))
+  }, [])
 
-  async function alElegir(e) {
+  function alElegir(e) {
     const archivo = e.target.files?.[0]
     e.target.value = ''
     if (!archivo) return
+    if (!archivo.type.startsWith('image/')) {
+      setError('El archivo no es una imagen')
+      return
+    }
     setError('')
+    const url = URL.createObjectURL(archivo)
+    originalesRef.current.add(url)
+    setEditando(url)
+  }
+
+  async function alConfirmar(recortada) {
+    const original = editando
+    setEditando(null)
     setProcesando(true)
     try {
-      const comprimida = await comprimirImagen(archivo)
-      onCambiar({ ...comprimida, preview: URL.createObjectURL(comprimida.blob) })
+      const comprimida = await comprimirImagen(recortada)
+      onCambiar({ ...comprimida, preview: URL.createObjectURL(comprimida.blob), original })
     } catch (err) {
       setError(mensajeError(err))
     } finally {
@@ -207,23 +229,34 @@ export function SelectorFoto({ rutaActual, nueva, onCambiar, onQuitar }) {
 
       {preview || (rutaActual && !nueva) ? (
         <div className="space-y-2">
-          <div className="flex h-44 items-center justify-center overflow-hidden rounded-2xl bg-fondo">
-            {preview ? (
+          <div className="mx-auto flex aspect-square w-full max-w-56 items-center justify-center overflow-hidden rounded-2xl bg-fondo">
+            {procesando ? (
+              <LoaderCircle className="size-6 animate-spin text-texto-sec" aria-label="Preparando foto" />
+            ) : preview ? (
               <img src={preview} crossOrigin="anonymous" alt="Foto del producto" className="size-full object-cover" />
             ) : (
               <LoaderCircle className="size-6 animate-spin text-texto-sec" aria-label="Cargando" />
             )}
           </div>
-          <div className="grid grid-cols-2 gap-2">
+          <div className={`grid gap-2 ${nueva?.original ? 'grid-cols-3' : 'grid-cols-2'}`}>
             <button
               type="button"
               className="boton-secundario min-h-11 text-sm"
               onClick={() => inputRef.current?.click()}
               disabled={procesando}
             >
-              {procesando ? <LoaderCircle className="size-4 animate-spin" /> : <RefreshCw className="size-4" />}
-              Cambiar
+              <RefreshCw className="size-4" /> Cambiar
             </button>
+            {nueva?.original && (
+              <button
+                type="button"
+                className="boton-secundario min-h-11 text-sm"
+                onClick={() => setEditando(nueva.original)}
+                disabled={procesando}
+              >
+                <Crop className="size-4" /> Editar
+              </button>
+            )}
             <button type="button" className="boton-secundario min-h-11 text-sm text-rosa-borde" onClick={onQuitar}>
               <Trash2 className="size-4" /> Quitar
             </button>
@@ -249,6 +282,12 @@ export function SelectorFoto({ rutaActual, nueva, onCambiar, onQuitar }) {
       )}
 
       {error && <p className="mt-1.5 text-xs text-rosa-borde">{error}</p>}
+
+      {editando && (
+        <Suspense fallback={null}>
+          <EditorFoto src={editando} onCancelar={() => setEditando(null)} onConfirmar={alConfirmar} />
+        </Suspense>
+      )}
     </div>
   )
 }

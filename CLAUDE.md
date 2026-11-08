@@ -26,7 +26,7 @@ PWA familiar de lista de compras del supermercado. La usan los 3 miembros de una
 | Backend | Supabase: Auth, Postgres, Storage, Realtime, Edge Functions, pg_cron |
 | PWA | vite-plugin-pwa (Workbox) |
 | QR | qrcode.react |
-| Fotos | browser-image-compression |
+| Fotos | browser-image-compression + react-easy-crop (editor: recortar y girar) |
 | Hosting | Netlify (deploy automático con push a `main`) |
 | Mantener Supabase activo | GitHub Actions (cron semanal) |
 | Editor | VS Code |
@@ -274,6 +274,7 @@ Publicación para `list_items`, `products`, `sugerencias` y `households`. El cli
   - `{household_id}/provisional/{uuid}.webp` y `{household_id}/sugerencias/{uuid}.webp` — los miembros escriben.
 - Las políticas validan que `storage.foldername(name)[1]` sea el hogar del usuario.
 - Las fotos se sirven con **URLs firmadas** (1 h) y se cachean en el cliente.
+- Al hacer o elegir una foto se abre un **editor a pantalla completa** (`EditorFoto.jsx`): recorte **cuadrado** (como las miniaturas), zoom y giro de 90°. Hay botón "Editar" para volver a recortarla antes de guardar.
 - Antes de subir, el cliente comprime: WebP, máximo 1200 px, unos 200 KB.
 - Al aprobar una sugerencia de foto, se mueve o copia a `catalogo/` y se borra la anterior.
 - En la v1, subir fotos necesita conexión.
