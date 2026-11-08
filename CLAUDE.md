@@ -86,7 +86,7 @@ mi-lista-compras/
 - **Un hogar** (`household`) con varios miembros. Cada usuario pertenece a un solo hogar.
 - **Roles:**
   - `owner` (Luis): invita, expulsa, administra el catálogo y aprueba provisionales y sugerencias.
-  - `miembro`: usa la lista actual, crea productos provisionales y sugiere fotos y precios.
+  - `miembro`: **solo usa la lista actual** (añadir, marcar, editar) y crea productos provisionales. No ve Catálogo, Aprobaciones ni Ajustes.
 - **Color automático** al unirse, el siguiente libre de esta paleta (no se repite dentro del hogar):
 
 | Orden | Nombre | Fondo | Borde/inicial |
@@ -111,7 +111,7 @@ mi-lista-compras/
   - miniatura de la foto (al tocarla abre `FotoModal`);
   - puntico de color de quien lo añadió;
   - etiqueta discreta **"nuevo"** si el producto es provisional.
-- Un toque en el check lo marca como **cogido**: queda tachado, en color más claro y baja al final de su categoría. Se puede desmarcar.
+- Un toque en el check lo marca como **cogido**: queda tachado, **en gris**, y pasa a una sección **«Cogidos»** al final de la lista (el último cogido arriba). Se puede desmarcar.
 - **Totales arriba:** "Pendiente X €" y "Cogido Y €" (cantidad × precio del producto). Los productos sin precio no suman y se indica que faltan precios.
 - **Tiempo real:** los cambios de los demás aparecen al instante.
 - **Ciclo de compra:**
@@ -126,19 +126,19 @@ mi-lista-compras/
   - Si el producto está **cogido** en la compra actual, no cuenta como duplicado y se crea un pendiente nuevo.
 - **Producto que no existe:** aparece "Crear «X»" con nombre, categoría (por defecto *general*), unidad, cantidad y nota. Los **miembros no ven precio ni foto** (el owner los completa al revisarlo en Aprobaciones); el owner sí puede ponerlos opcionalmente. Se crea como **provisional** y solo vive en la lista hasta que el owner lo apruebe.
 
-### Catálogo (`Catalogo.jsx`) — solo lo administra el owner
-- Productos aprobados por categoría, con buscador y botón **+** para añadirlos rápido a la lista actual (este botón lo puede usar cualquier miembro).
+### Catálogo (`Catalogo.jsx`) — solo owner
+- Productos aprobados por categoría, con buscador y botón **+** para añadirlos rápido a la lista actual.
 - El owner crea, edita y borra productos (`FormProducto.jsx`): nombre, categoría, unidad, precio y foto.
-- Los miembros ven el catálogo y desde la ficha de un producto pueden **sugerir foto** o **sugerir precio**.
+- Los miembros **no ven el catálogo**: buscan sus productos desde el **+** de la lista. (La sugerencia de foto/precio queda en el código y en la BD, pero sin acceso desde la UI de los miembros.)
 
 ### Aprobaciones (`Aprobaciones.jsx`) — solo owner
 - **Provisionales:** el owner los revisa, corrige si hace falta y los aprueba (pasan al catálogo) o los descarta.
 - **Sugerencias de foto/precio:** el owner las aprueba (se aplican al producto) o las rechaza.
 - Badge con el número de pendientes en la Navbar (solo visible para el owner).
 
-### Ajustes (`Ajustes.jsx`)
-- **Todos:** su nombre y color (el color se asigna solo; no se elige) y cerrar sesión.
-- **Solo owner:**
+### Ajustes (`Ajustes.jsx`) — solo owner
+- **Miembros:** no tienen pestaña de Ajustes. Tocando su puntico arriba a la derecha de la Lista se abre **«Mi cuenta»** (`MiCuenta.jsx`): nombre, color (asignado, no se elige) y cerrar sesión.
+- **Owner:** «Mi perfil» igual que arriba, y además:
   - generar QR de invitación (`Invitar.jsx`);
   - ver y revocar invitaciones activas;
   - ver miembros y expulsar;
@@ -323,8 +323,8 @@ Se va poco la señal, pero la app tiene que aguantarlo:
   - objetivos táctiles grandes (check de al menos 44 px);
   - botón flotante "+" para añadir;
   - hojas que suben desde abajo para los formularios;
-  - Navbar inferior: **Lista**, **Catálogo**, **Aprobaciones** (solo owner) y **Ajustes**.
-- Los cogidos se muestran con `line-through` y opacidad reducida.
+  - Navbar inferior **solo para el owner**: **Lista**, **Catálogo**, **Aprobaciones** y **Ajustes**. Los miembros no tienen Navbar (solo usan la Lista).
+- Los cogidos se muestran con `line-through`, en gris y agrupados al final de la lista.
 
 ---
 

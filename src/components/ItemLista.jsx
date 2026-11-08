@@ -8,7 +8,7 @@ function ItemLista({ item, onMarcar, onEditar, onFoto }) {
   const { producto, cogido } = item
 
   return (
-    <li className={`flex items-center gap-1 pr-3 transition-opacity ${cogido ? 'opacity-50' : ''}`}>
+    <li className={`flex items-center gap-1 pr-3 ${cogido ? 'text-texto-sec' : ''}`}>
       <button
         type="button"
         onClick={() => onMarcar(item)}
@@ -18,7 +18,7 @@ function ItemLista({ item, onMarcar, onEditar, onFoto }) {
       >
         <span
           className={`flex size-7 items-center justify-center rounded-full border-2 transition-colors ${
-            cogido ? 'border-cogido-borde bg-cogido text-cogido-borde' : 'border-borde bg-tarjeta'
+            cogido ? 'border-texto-sec bg-texto-sec text-white' : 'border-borde bg-tarjeta'
           }`}
         >
           {cogido && <Check className="size-4" strokeWidth={3} aria-hidden="true" />}
@@ -29,7 +29,11 @@ function ItemLista({ item, onMarcar, onEditar, onFoto }) {
         <span className="flex items-center gap-2">
           <span className={`truncate font-medium ${cogido ? 'line-through' : ''}`}>{producto.nombre}</span>
           {producto.estado === 'provisional' && (
-            <span className="shrink-0 rounded-full bg-lavanda px-1.5 py-0.5 text-[10px] font-semibold text-lavanda-borde uppercase">
+            <span
+              className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-semibold uppercase ${
+                cogido ? 'bg-borde text-texto-sec' : 'bg-lavanda text-lavanda-borde'
+              }`}
+            >
               nuevo
             </span>
           )}
@@ -47,11 +51,15 @@ function ItemLista({ item, onMarcar, onEditar, onFoto }) {
           aria-label={`Ver foto de ${producto.nombre}`}
           className="mr-2 shrink-0"
         >
-          <Miniatura path={producto.foto_path} nombre={producto.nombre} />
+          <span className={cogido ? 'opacity-50 grayscale' : ''}>
+            <Miniatura path={producto.foto_path} nombre={producto.nombre} />
+          </span>
         </button>
       )}
 
-      <Puntico miembro={item.anadidoPor} />
+      <span className={cogido ? 'opacity-50' : ''}>
+        <Puntico miembro={item.anadidoPor} />
+      </span>
     </li>
   )
 }

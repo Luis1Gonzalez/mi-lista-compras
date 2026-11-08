@@ -93,14 +93,16 @@ export function useListaActual() {
       else totales.pendiente += subtotal
     }
 
+    // Pendientes agrupados por categoría (orden de pasillos)…
     const grupos = categorias.data
-      .map((categoria) => {
-        const deCategoria = lista.filter((i) => i.producto.category_id === categoria.id)
-        const pendientes = deCategoria.filter((i) => !i.cogido).sort(porNombre)
-        const cogidos = deCategoria.filter((i) => i.cogido).sort(porCogidoAt)
-        return { categoria, items: [...pendientes, ...cogidos] }
-      })
+      .map((categoria) => ({
+        categoria,
+        items: lista.filter((i) => !i.cogido && i.producto.category_id === categoria.id).sort(porNombre),
+      }))
       .filter((g) => g.items.length > 0)
+
+    // …y todos los cogidos juntos al final, el último cogido arriba
+    const cogidos = lista.filter((i) => i.cogido).sort((a, b) => porCogidoAt(b, a))
 
     const compra = hogar.data?.compra_iniciada_at
       ? {
@@ -111,11 +113,12 @@ export function useListaActual() {
 
     return {
       grupos,
+      cogidos,
       totales,
       compra,
       pendientePorProducto,
       numPendientes: pendientePorProducto.size,
-      numCogidos: lista.filter((i) => i.cogido).length,
+      numCogidos: cogidos.length,
       vacia: lista.length === 0,
     }
   }, [items.data, productos.data, categorias.data, miembros.data, hogar.data])

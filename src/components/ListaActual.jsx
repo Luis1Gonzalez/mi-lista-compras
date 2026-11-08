@@ -14,8 +14,11 @@ import Form, { SelectorCantidad } from './Form.jsx'
 import HojaInferior from './HojaInferior.jsx'
 import Puntico from './Puntico.jsx'
 import FotoModal from './FotoModal.jsx'
+import HojaMiCuenta from './MiCuenta.jsx'
+import { useAuth } from '../hooks/useAuth.js'
 
 export default function ListaActual() {
+  const { miembro, esOwner } = useAuth()
   const { datos, cargando, error, reintentar } = useListaActual()
   const { data: hogar } = useHogar()
   const [marcar] = useMarcarCogido()
@@ -23,6 +26,7 @@ export default function ListaActual() {
   const [editando, setEditando] = useState(null)
   const [confirmarFin, setConfirmarFin] = useState(false)
   const [foto, setFoto] = useState(null)
+  const [cuentaAbierta, setCuentaAbierta] = useState(false)
 
   const onMarcar = useCallback((item) => marcar({ itemId: item.id, cogido: !item.cogido }), [marcar])
   const onEditar = useCallback((item) => setEditando(item), [])
@@ -33,9 +37,21 @@ export default function ListaActual() {
 
   return (
     <main className="space-y-4 p-4 pb-24">
-      <header className="flex items-baseline justify-between gap-3">
+      <header className="flex items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold tracking-tight">Lista</h1>
-        {hogar?.nombre && <span className="truncate text-sm text-texto-sec">{hogar.nombre}</span>}
+        {esOwner ? (
+          hogar?.nombre && <span className="truncate text-sm text-texto-sec">{hogar.nombre}</span>
+        ) : (
+          // Los miembros no tienen Ajustes: su cuenta se abre desde aquí
+          <button
+            type="button"
+            onClick={() => setCuentaAbierta(true)}
+            className="-mr-1.5 flex size-11 items-center justify-center rounded-full"
+            aria-label="Mi cuenta"
+          >
+            <Puntico miembro={miembro} tamano="md" />
+          </button>
+        )}
       </header>
 
       {cargando ? (
@@ -62,19 +78,19 @@ export default function ListaActual() {
               <p className="mt-1 text-sm text-texto-sec">Pulsa + para añadir lo que haga falta.</p>
             </div>
           ) : (
-            datos.grupos.map(({ categoria, items }) => {
-              const pendientes = items.filter((i) => !i.cogido).length
-              return (
+            <>
+              {datos.grupos.length === 0 && (
+                <p className="py-6 text-center text-sm text-texto-sec">Todo cogido. ¡Buen trabajo!</p>
+              )}
+
+              {datos.grupos.map(({ categoria, items }) => (
                 <section key={categoria.id} aria-labelledby={`cat-${categoria.id}`}>
                   <h2
                     id={`cat-${categoria.id}`}
                     className="mb-1.5 px-1 text-xs font-semibold tracking-wide text-texto-sec uppercase"
                   >
                     {categoria.nombre}
-                    <span className="font-normal normal-case">
-                      {' '}
-                      · {pendientes ? `${pendientes} pendiente${pendientes > 1 ? 's' : ''}` : 'todo cogido'}
-                    </span>
+                    <span className="font-normal normal-case"> · {items.length}</span>
                   </h2>
                   <ul className="divide-y divide-borde overflow-hidden rounded-2xl border border-borde bg-tarjeta">
                     {items.map((item) => (
@@ -82,8 +98,21 @@ export default function ListaActual() {
                     ))}
                   </ul>
                 </section>
-              )
-            })
+              ))}
+
+              {datos.cogidos.length > 0 && (
+                <section aria-labelledby="cat-cogidos" className="pt-2">
+                  <h2 id="cat-cogidos" className="mb-1.5 px-1 text-xs font-semibold tracking-wide text-texto-sec uppercase">
+                    Cogidos<span className="font-normal normal-case"> · {datos.cogidos.length}</span>
+                  </h2>
+                  <ul className="divide-y divide-borde overflow-hidden rounded-2xl border border-borde bg-fondo">
+                    {datos.cogidos.map((item) => (
+                      <ItemLista key={item.id} item={item} onMarcar={onMarcar} onEditar={onEditar} onFoto={onFoto} />
+                    ))}
+                  </ul>
+                </section>
+              )}
+            </>
           )}
         </>
       )}
@@ -94,7 +123,8 @@ export default function ListaActual() {
         aria-label="Añadir producto"
         className="fixed z-20 flex size-14 items-center justify-center rounded-full bg-texto text-white shadow-lg transition active:scale-95"
         style={{
-          bottom: 'calc(5rem + env(safe-area-inset-bottom) + 0.75rem)',
+          // Sin Navbar (miembros) el botón baja hasta el borde
+          bottom: esOwner ? 'calc(5rem + env(safe-area-inset-bottom) + 0.75rem)' : 'calc(env(safe-area-inset-bottom) + 1.25rem)',
           right: 'max(1rem, calc((100vw - 32rem) / 2 + 1rem))',
         }}
       >
@@ -104,6 +134,7 @@ export default function ListaActual() {
       {formAbierto && <Form onCerrar={() => setFormAbierto(false)} />}
       {editando && <EditarItem item={editando} onCerrar={() => setEditando(null)} />}
       {foto && <FotoModal path={foto.path} titulo={foto.titulo} onCerrar={() => setFoto(null)} />}
+      {cuentaAbierta && <HojaMiCuenta onCerrar={() => setCuentaAbierta(false)} />}
       {confirmarFin && datos && (
         <ConfirmarFinalizar
           numCogidos={datos.numCogidos}
