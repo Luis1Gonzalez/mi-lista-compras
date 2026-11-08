@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase.js'
 import { errorUsuario } from '../lib/avisos.js'
@@ -186,6 +187,124 @@ export function useReordenarCategorias() {
     onError: (_e, _ids, contexto) => queryClient.setQueryData(CLAVE_CATEGORIAS, contexto?.previo),
     onSettled: () => queryClient.invalidateQueries({ queryKey: CLAVE_CATEGORIAS }),
   })
+}
+
+// ---------------------------------------------------------------------
+// Categorías (owner; RLS y RPC lo exigen)
+// ---------------------------------------------------------------------
+
+// Se guardan en minúsculas, como las iniciales (en pantalla se capitalizan)
+const nombreCategoria = (nombre) => nombre.trim().toLowerCase()
+
+export function useCrearCategoria() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (nombre) => {
+      const categorias = queryClient.getQueryData(CLAVE_CATEGORIAS) ?? []
+      const orden = Math.max(0, ...categorias.map((c) => c.orden)) + 1
+      const { error } = await supabase.from('categories').insert({ nombre: nombreCategoria(nombre), orden })
+      if (error) throw error
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: CLAVE_CATEGORIAS }),
+  })
+}
+
+export function useRenombrarCategoria() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, nombre }) => {
+      const { error } = await supabase.from('categories').update({ nombre: nombreCategoria(nombre) }).eq('id', id)
+      if (error) throw error
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: CLAVE_CATEGORIAS }),
+  })
+}
+
+// Si tiene productos, se mueven a `destino` antes de borrarla (todo en la BD)
+export function useBorrarCategoria() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, destino }) => {
+      const { data, error } = await supabase.rpc('borrar_categoria', { p_id: id, p_destino: destino ?? null })
+      if (error) throw error
+      return data
+    },
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: CLAVE_CATEGORIAS }),
+        queryClient.invalidateQueries({ queryKey: CLAVE_PRODUCTOS }),
+      ]),
+  })
+}
+
+// ---------------------------------------------------------------------
+// Limpieza de fotos huérfanas (owner)
+// La BD dice qué fotos no usa nadie (fotos_huerfanas) y aquí se borran con la
+// API de Storage: Supabase no permite borrar archivos desde SQL.
+// ---------------------------------------------------------------------
+
+export const CLAVE_USO_FOTOS = ['usoFotos']
+
+export function useUsoFotos() {
+  const { esOwner } = useAuth()
+  return useQuery({
+    queryKey: CLAVE_USO_FOTOS,
+    enabled: esOwner,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('uso_fotos')
+      if (error) throw error
+      return data
+    },
+  })
+}
+
+// Devuelve cuántas fotos ha borrado
+export async function limpiarFotosHuerfanas() {
+  const { data, error } = await supabase.rpc('fotos_huerfanas')
+  if (error) throw error
+  const rutas = (data ?? []).map((fila) => (typeof fila === 'string' ? fila : Object.values(fila)[0]))
+  // La API de Storage admite lotes; de 100 en 100 para no pasarnos
+  for (let i = 0; i < rutas.length; i += 100) {
+    const { error: errorBorrar } = await supabase.storage.from(BUCKET).remove(rutas.slice(i, i + 100))
+    if (errorBorrar) throw errorBorrar
+  }
+  return rutas.length
+}
+
+export function useLimpiarFotos() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: limpiarFotosHuerfanas,
+    onSettled: () => queryClient.invalidateQueries({ queryKey: CLAVE_USO_FOTOS }),
+  })
+}
+
+// Barrido automático, como mucho una vez al día, cuando el owner abre la app
+const CLAVE_ULTIMA_LIMPIEZA = 'mi-lista:ultima-limpieza-fotos'
+
+export function useLimpiezaAutomatica() {
+  const { esOwner } = useAuth()
+  useEffect(() => {
+    if (!esOwner || !navigator.onLine) return
+    let ultima = 0
+    try {
+      ultima = Number(localStorage.getItem(CLAVE_ULTIMA_LIMPIEZA)) || 0
+    } catch {
+      // sin acceso a localStorage: se limpia igualmente
+    }
+    if (Date.now() - ultima < 24 * 60 * 60 * 1000) return
+
+    limpiarFotosHuerfanas()
+      .then((borradas) => {
+        if (borradas) console.info(`Limpieza: ${borradas} fotos sin usar borradas`)
+        try {
+          localStorage.setItem(CLAVE_ULTIMA_LIMPIEZA, String(Date.now()))
+        } catch {
+          // no pasa nada: mañana lo intentará otra vez
+        }
+      })
+      .catch((error) => console.error('Limpieza de fotos:', error.message))
+  }, [esOwner])
 }
 
 // Sugerir foto o precio (cualquier miembro)

@@ -142,7 +142,8 @@ mi-lista-compras/
   - generar QR de invitación (`Invitar.jsx`);
   - ver y revocar invitaciones activas;
   - ver miembros y expulsar;
-  - **reordenar categorías**.
+  - **categorías:** crear, renombrar, borrar y reordenar. Al borrar una con productos se avisa de cuántos tiene y hay que elegir a qué categoría pasarlos (RPC `borrar_categoria`; nunca quedan huérfanos). No se puede borrar la última;
+  - **fotos:** cuántas hay y cuánto ocupan, y botón para limpiar las que no usa nadie.
 
 ### Auth
 - **Login:** email y contraseña. La sesión queda persistida.
@@ -244,7 +245,8 @@ Todas `security definer` con `set search_path = ''`, y todas validan la pertenen
 - `aprobar_sugerencia(id)`, `rechazar_sugerencia(id)` — owner.
 - `crear_invitacion()`: owner; genera el token y guarda su hash; **devuelve el token en claro una sola vez**.
 - `revocar_invitacion(id)`, `expulsar_miembro(user_id)` — owner; expulsar también borra sus sesiones.
-- `reordenar_categorias(ids uuid[])` — owner.
+- `reordenar_categorias(ids uuid[])`, `borrar_categoria(id, destino)` — owner.
+- `fotos_huerfanas()`, `uso_fotos()` — owner; para la limpieza de Storage.
 - `ping()`: devuelve 1. Es la única ejecutable por `anon`; la usa el keepalive.
 - `bootstrap_owner(email, nombre)`: se ejecuta **una sola vez a mano** en el SQL Editor y crea el hogar, las categorías y el owner. Luego se revoca (o se borra).
 
@@ -278,6 +280,7 @@ Publicación para `list_items`, `products`, `sugerencias` y `households`. El cli
 - Antes de subir, el cliente comprime: WebP, máximo 1200 px, unos 200 KB.
 - Al aprobar una sugerencia de foto, se mueve o copia a `catalogo/` y se borra la anterior.
 - En la v1, subir fotos necesita conexión.
+- **Limpieza:** Supabase no deja borrar archivos desde SQL. `fotos_huerfanas()` lista las fotos del hogar que no usa ningún producto ni sugerencia pendiente y tienen más de 1 día (p. ej. las de provisionales que borra `finalizar_compra`); la app del owner las borra con la API de Storage **una vez al día** al abrirse, y también a mano desde Ajustes.
 
 ---
 

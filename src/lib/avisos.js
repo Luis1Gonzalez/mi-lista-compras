@@ -30,8 +30,11 @@ export function mensajeError(error) {
   if (/failed to fetch|network|load failed/i.test(texto)) {
     return 'Sin conexión. Se intentará de nuevo al volver la señal'
   }
-  // Único choque de unicidad que puede provocar el usuario: nombre de producto
-  if (error?.code === '23505') return 'Ya existe un producto con ese nombre'
+  // Choques de unicidad que puede provocar el usuario: nombres repetidos
+  if (error?.code === '23505') {
+    return /categor/i.test(texto) ? 'Ya existe una categoría con ese nombre' : 'Ya existe un producto con ese nombre'
+  }
+  if (error?.code === '23514' && /categor/i.test(texto)) return 'El nombre debe tener entre 1 y 30 caracteres'
   if (CODIGOS_PROPIOS.has(error?.code) || (error?.code === '42501' && !/permission denied/i.test(texto))) {
     return texto
   }

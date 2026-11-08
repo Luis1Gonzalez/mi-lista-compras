@@ -9,6 +9,7 @@ import Avisos from './components/Avisos.jsx'
 import EstadoConexion from './components/EstadoConexion.jsx'
 import { useAuth } from './hooks/useAuth.js'
 import { useRealtime } from './hooks/useRealtime.js'
+import { useLimpiezaAutomatica } from './hooks/useCatalogo.js'
 
 // Pantallas de uso ocasional: se cargan al entrar en ellas (el service worker
 // las tiene igualmente precacheadas, así que también abren sin conexión)
@@ -27,10 +28,12 @@ function Cargando() {
 }
 
 // Layout de la zona privada. La Navbar solo la ve el owner: los miembros
-// solo usan la Lista. Aquí vive la suscripción a Realtime mientras haya sesión.
+// solo usan la Lista. Aquí viven, mientras haya sesión, la suscripción a
+// Realtime y el barrido diario de fotos sin usar (solo owner).
 function LayoutPrivado() {
   const { miembro, esOwner } = useAuth()
   useRealtime(miembro?.household_id)
+  useLimpiezaAutomatica()
 
   return (
     <>

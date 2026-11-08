@@ -1,5 +1,18 @@
-import { useState } from 'react'
-import { ChevronDown, ChevronUp, LoaderCircle, LogOut, QrCode, UserMinus, X } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import {
+  ChevronDown,
+  ChevronUp,
+  Images,
+  LoaderCircle,
+  LogOut,
+  Plus,
+  QrCode,
+  Sparkles,
+  Trash2,
+  TriangleAlert,
+  UserMinus,
+  X,
+} from 'lucide-react'
 import {
   useAuth,
   useExpulsarMiembro,
@@ -7,7 +20,16 @@ import {
   useMiembros,
   useRevocarInvitacion,
 } from '../hooks/useAuth.js'
-import { useCategorias, useReordenarCategorias } from '../hooks/useCatalogo.js'
+import {
+  useBorrarCategoria,
+  useCategorias,
+  useCrearCategoria,
+  useLimpiarFotos,
+  useProductos,
+  useRenombrarCategoria,
+  useReordenarCategorias,
+  useUsoFotos,
+} from '../hooks/useCatalogo.js'
 import { avisar, mensajeError } from '../lib/avisos.js'
 import { formatoFecha, haceCuanto, quedan } from '../lib/formato.js'
 import HojaInferior from './HojaInferior.jsx'
@@ -30,7 +52,8 @@ export default function Ajustes() {
         <>
           <Invitaciones />
           <Miembros />
-          <OrdenCategorias />
+          <Categorias />
+          <Fotos />
         </>
       )}
 
@@ -201,11 +224,20 @@ function ConfirmarExpulsar({ miembro, onCerrar }) {
 }
 
 // ---------------------------------------------------------------------
-// Owner: orden de categorías (orden de pasillos en la lista)
+// Owner: categorías (crear, renombrar, borrar y ordenar como los pasillos)
 // ---------------------------------------------------------------------
-function OrdenCategorias() {
+function Categorias() {
   const { data: categorias = [] } = useCategorias()
+  const { data: productos = [] } = useProductos()
   const reordenar = useReordenarCategorias()
+  const [editando, setEditando] = useState(null) // { categoria } | { nueva: true }
+  const [borrando, setBorrando] = useState(null)
+
+  const productosPorCategoria = useMemo(() => {
+    const cuenta = new Map()
+    productos.forEach((p) => cuenta.set(p.category_id, (cuenta.get(p.category_id) ?? 0) + 1))
+    return cuenta
+  }, [productos])
 
   function mover(indice, delta) {
     const ids = categorias.map((c) => c.id)
@@ -216,33 +248,259 @@ function OrdenCategorias() {
   }
 
   return (
-    <Seccion titulo="Orden de categorías" descripcion="Así aparecen en la lista: ponlas en el orden de los pasillos">
+    <Seccion
+      titulo="Categorías"
+      descripcion="En este orden salen en la lista: ponlas como los pasillos"
+      accion={
+        <button
+          type="button"
+          onClick={() => setEditando({ nueva: true })}
+          className="flex min-h-11 items-center gap-1.5 rounded-xl bg-texto px-3.5 text-sm font-semibold text-white active:scale-95"
+        >
+          <Plus className="size-4" /> Nueva
+        </button>
+      }
+    >
       <ol className="divide-y divide-borde rounded-2xl border border-borde bg-tarjeta">
-        {categorias.map((c, i) => (
-          <li key={c.id} className="flex items-center gap-2 py-1 pr-1 pl-4">
-            <span className="w-5 text-sm text-texto-sec tabular-nums">{i + 1}</span>
-            <span className="flex-1 font-medium capitalize">{c.nombre}</span>
-            <button
-              type="button"
-              onClick={() => mover(i, -1)}
-              disabled={i === 0}
-              aria-label={`Subir ${c.nombre}`}
-              className="flex size-11 items-center justify-center rounded-xl text-texto disabled:opacity-25"
-            >
-              <ChevronUp className="size-5" />
-            </button>
-            <button
-              type="button"
-              onClick={() => mover(i, 1)}
-              disabled={i === categorias.length - 1}
-              aria-label={`Bajar ${c.nombre}`}
-              className="flex size-11 items-center justify-center rounded-xl text-texto disabled:opacity-25"
-            >
-              <ChevronDown className="size-5" />
-            </button>
-          </li>
-        ))}
+        {categorias.map((c, i) => {
+          const num = productosPorCategoria.get(c.id) ?? 0
+          return (
+            <li key={c.id} className="flex items-center gap-1 py-1 pr-1 pl-3">
+              <button
+                type="button"
+                onClick={() => setEditando({ categoria: c })}
+                className="flex min-h-11 min-w-0 flex-1 items-center gap-2 text-left"
+                aria-label={`Renombrar ${c.nombre}`}
+              >
+                <span className="w-5 shrink-0 text-sm text-texto-sec tabular-nums">{i + 1}</span>
+                <span className="min-w-0">
+                  <span className="block truncate font-medium capitalize">{c.nombre}</span>
+                  <span className="block text-xs text-texto-sec">
+                    {num === 0 ? 'Sin productos' : `${num} producto${num > 1 ? 's' : ''}`}
+                  </span>
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => mover(i, -1)}
+                disabled={i === 0}
+                aria-label={`Subir ${c.nombre}`}
+                className="flex size-11 items-center justify-center rounded-xl text-texto disabled:opacity-25"
+              >
+                <ChevronUp className="size-5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => mover(i, 1)}
+                disabled={i === categorias.length - 1}
+                aria-label={`Bajar ${c.nombre}`}
+                className="flex size-11 items-center justify-center rounded-xl text-texto disabled:opacity-25"
+              >
+                <ChevronDown className="size-5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setBorrando(c)}
+                disabled={categorias.length <= 1}
+                aria-label={`Borrar ${c.nombre}`}
+                className="flex size-11 items-center justify-center rounded-xl text-rosa-borde disabled:opacity-25"
+              >
+                <Trash2 className="size-5" />
+              </button>
+            </li>
+          )
+        })}
       </ol>
+
+      {editando && (
+        <FormCategoria categoria={editando.categoria} categorias={categorias} onCerrar={() => setEditando(null)} />
+      )}
+      {borrando && (
+        <ConfirmarBorrarCategoria
+          categoria={borrando}
+          categorias={categorias}
+          numProductos={productosPorCategoria.get(borrando.id) ?? 0}
+          onCerrar={() => setBorrando(null)}
+        />
+      )}
+    </Seccion>
+  )
+}
+
+// Crear (sin categoria) o renombrar
+function FormCategoria({ categoria, categorias, onCerrar }) {
+  const crear = useCrearCategoria()
+  const renombrar = useRenombrarCategoria()
+  const mutacion = categoria ? renombrar : crear
+  const [nombre, setNombre] = useState(categoria?.nombre ?? '')
+
+  const limpio = nombre.trim().toLowerCase()
+  const repetida = categorias.some((c) => c.id !== categoria?.id && c.nombre === limpio)
+  const valido = limpio.length >= 1 && limpio.length <= 30 && !repetida && limpio !== categoria?.nombre
+
+  function enviar(e) {
+    e.preventDefault()
+    if (!valido || mutacion.isPending) return
+    const vars = categoria ? { id: categoria.id, nombre: limpio } : limpio
+    mutacion.mutate(vars, {
+      onSuccess: () => {
+        avisar(categoria ? 'Categoría renombrada' : `Categoría «${limpio}» creada`)
+        onCerrar()
+      },
+    })
+  }
+
+  return (
+    <HojaInferior titulo={categoria ? 'Renombrar categoría' : 'Nueva categoría'} onCerrar={onCerrar}>
+      <form onSubmit={enviar} className="space-y-4">
+        <div>
+          <label htmlFor="nombre-categoria" className="etiqueta">
+            Nombre
+          </label>
+          <input
+            id="nombre-categoria"
+            className="campo"
+            maxLength={30}
+            value={nombre}
+            onChange={(e) => setNombre(e.target.value)}
+            placeholder="Ej.: lácteos"
+            autoComplete="off"
+          />
+          {repetida && <p className="mt-1.5 text-sm text-rosa-borde">Ya hay una categoría con ese nombre.</p>}
+          {!categoria && (
+            <p className="mt-1.5 text-xs text-texto-sec">Se añade al final; luego puedes subirla con las flechas.</p>
+          )}
+        </div>
+        {mutacion.error && <p className="text-sm text-rosa-borde">{mensajeError(mutacion.error)}</p>}
+        <button type="submit" className="boton-principal" disabled={!valido || mutacion.isPending}>
+          {mutacion.isPending && <LoaderCircle className="size-5 animate-spin" />}
+          {categoria ? 'Guardar' : 'Crear categoría'}
+        </button>
+      </form>
+    </HojaInferior>
+  )
+}
+
+// Si tiene productos hay que elegir a dónde pasarlos: nunca quedan huérfanos
+function ConfirmarBorrarCategoria({ categoria, categorias, numProductos, onCerrar }) {
+  const borrar = useBorrarCategoria()
+  const otras = categorias.filter((c) => c.id !== categoria.id)
+  const porDefecto = otras.find((c) => c.nombre === 'general') ?? otras[0]
+  const [destino, setDestino] = useState(porDefecto?.id ?? '')
+  const nombreDestino = otras.find((c) => c.id === destino)?.nombre
+
+  function confirmar() {
+    borrar.mutate(
+      { id: categoria.id, destino: numProductos > 0 ? destino : null },
+      {
+        onSuccess: (res) => {
+          const n = res?.movidos ?? 0
+          avisar(
+            n > 0
+              ? `«${categoria.nombre}» borrada. ${n} producto${n > 1 ? 's pasan' : ' pasa'} a «${nombreDestino}»`
+              : `«${categoria.nombre}» borrada`,
+          )
+          onCerrar()
+        },
+      },
+    )
+  }
+
+  return (
+    <HojaInferior titulo={`¿Borrar «${categoria.nombre}»?`} onCerrar={onCerrar}>
+      <div className="space-y-4">
+        {numProductos > 0 ? (
+          <>
+            <p className="flex items-start gap-2 rounded-xl bg-amarillo/50 p-3 text-sm text-amarillo-borde">
+              <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+              Tiene {numProductos} producto{numProductos > 1 ? 's' : ''}. Para que no se queden sin categoría, se
+              pasarán a la que elijas (también los que están en la lista).
+            </p>
+            <div>
+              <label htmlFor="destino-categoria" className="etiqueta">
+                Pasar sus productos a
+              </label>
+              <select
+                id="destino-categoria"
+                className="campo capitalize"
+                value={destino}
+                onChange={(e) => setDestino(e.target.value)}
+              >
+                {otras.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.nombre}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </>
+        ) : (
+          <p className="text-sm text-texto-sec">No tiene productos, así que no afecta a nada más.</p>
+        )}
+
+        {borrar.error && <p className="text-sm text-rosa-borde">{mensajeError(borrar.error)}</p>}
+
+        <button
+          type="button"
+          className="boton-principal bg-rosa-borde"
+          disabled={borrar.isPending || (numProductos > 0 && !destino)}
+          onClick={confirmar}
+        >
+          {borrar.isPending && <LoaderCircle className="size-5 animate-spin" />}
+          {numProductos > 0 ? 'Mover productos y borrar' : 'Borrar'}
+        </button>
+        <button type="button" className="boton-secundario" onClick={onCerrar}>
+          Cancelar
+        </button>
+      </div>
+    </HojaInferior>
+  )
+}
+
+// ---------------------------------------------------------------------
+// Owner: espacio de las fotos y limpieza de las que no usa nadie
+// ---------------------------------------------------------------------
+function Fotos() {
+  const { data: uso, isPending } = useUsoFotos()
+  const limpiar = useLimpiarFotos()
+  const mb = uso ? (Number(uso.bytes) / (1024 * 1024)).toLocaleString('es-ES', { maximumFractionDigits: 1 }) : null
+
+  function lanzarLimpieza() {
+    limpiar.mutate(undefined, {
+      onSuccess: (n) =>
+        avisar(n ? `${n} foto${n > 1 ? 's' : ''} sin usar borrada${n > 1 ? 's' : ''}` : 'No había fotos sin usar'),
+      onError: (e) => avisar(mensajeError(e), 'error'),
+    })
+  }
+
+  return (
+    <Seccion titulo="Fotos" descripcion="Las que no usa ningún producto se borran solas una vez al día">
+      <div className="flex items-center gap-3 rounded-2xl border border-borde bg-tarjeta p-4">
+        <Images className="size-6 shrink-0 text-texto-sec" aria-hidden="true" />
+        <p className="min-w-0 flex-1 text-sm">
+          {isPending ? (
+            'Calculando…'
+          ) : uso ? (
+            <>
+              <span className="font-medium">
+                {uso.fotos} foto{uso.fotos === 1 ? '' : 's'}
+              </span>{' '}
+              <span className="text-texto-sec">· {mb} MB de 1 GB gratis</span>
+            </>
+          ) : (
+            <span className="text-texto-sec">No disponible sin conexión</span>
+          )}
+        </p>
+        <button
+          type="button"
+          disabled={limpiar.isPending}
+          onClick={lanzarLimpieza}
+          className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-borde px-3 text-sm font-medium disabled:opacity-60"
+        >
+          {limpiar.isPending ? <LoaderCircle className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
+          Limpiar
+        </button>
+      </div>
     </Seccion>
   )
 }
