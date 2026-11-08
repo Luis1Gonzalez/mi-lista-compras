@@ -27,7 +27,7 @@ const TEXTOS = {
 }
 
 // Genera una invitación. El token solo se ve aquí: en la BD se guarda su hash.
-export default function Invitar({ tipo = 'miembro', onCerrar }) {
+export default function Invitar({ tipo = 'miembro', puedeCrearCasas = false, onCambiarTipo, onCerrar }) {
   const crear = useCrearInvitacion()
   const [copiado, setCopiado] = useState(false)
   const textos = TEXTOS[tipo]
@@ -76,6 +76,19 @@ export default function Invitar({ tipo = 'miembro', onCerrar }) {
             </div>
           )}
           <p className="text-sm text-texto-sec">{textos.explicacion}</p>
+          {tipo === 'miembro' && puedeCrearCasas && onCambiarTipo && (
+            <button
+              type="button"
+              onClick={() => onCambiarTipo('hogar')}
+              className="flex w-full items-center gap-3 rounded-2xl border border-celeste bg-celeste/30 p-3 text-left"
+            >
+              <House className="size-5 shrink-0 text-celeste-borde" aria-hidden="true" />
+              <span className="text-sm">
+                <span className="font-semibold">¿Es para otra familia?</span>{' '}
+                <span className="text-texto-sec">Invítale a crear su propia casa.</span>
+              </span>
+            </button>
+          )}
           <p className="text-sm text-texto-sec">
             La invitación sirve <strong className="text-texto">una sola vez</strong> y caduca en{' '}
             <strong className="text-texto">48 horas</strong>. Podrás enviarla por correo, compartirla o enseñar el QR.

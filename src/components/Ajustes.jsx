@@ -7,7 +7,7 @@ import {
   LoaderCircle,
   LogOut,
   Plus,
-  QrCode,
+  Users,
   Sparkles,
   Trash2,
   TriangleAlert,
@@ -85,6 +85,24 @@ function Seccion({ titulo, descripcion, accion, children }) {
 // ---------------------------------------------------------------------
 // Owner: invitaciones
 // ---------------------------------------------------------------------
+function BotonInvitar({ icono: Icono, titulo, detalle, estilo, estiloIcono, onClick }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`flex flex-col items-start gap-2 rounded-2xl border p-3 text-left active:scale-[0.98] ${estilo}`}
+    >
+      <span className={`flex size-10 items-center justify-center rounded-xl ${estiloIcono}`}>
+        <Icono className="size-5" aria-hidden="true" />
+      </span>
+      <span>
+        <span className="block text-sm font-semibold">{titulo}</span>
+        <span className="block text-xs text-texto-sec">{detalle}</span>
+      </span>
+    </button>
+  )
+}
+
 function Invitaciones() {
   const { data: invitaciones = [], isPending } = useInvitaciones()
   const revocar = useRevocarInvitacion()
@@ -92,34 +110,28 @@ function Invitaciones() {
   const [invitando, setInvitando] = useState(null) // 'miembro' | 'hogar' | null
 
   return (
-    <Seccion
-      titulo="Invitaciones"
-      descripcion="De un solo uso, válidas 48 h"
-      accion={
-        <button
-          type="button"
+    <Seccion titulo="Invitaciones" descripcion="De un solo uso, válidas 48 h">
+      {/* Dos botones bien distintos: confundirlos mete a otra familia en tu lista */}
+      <div className={`grid gap-2 ${adminPlataforma ? 'grid-cols-2' : 'grid-cols-1'}`}>
+        <BotonInvitar
+          icono={Users}
+          titulo="Invitar a mi casa"
+          detalle="Para tu familia: compartirá tu lista"
+          estilo="border-menta bg-menta/30"
+          estiloIcono="bg-menta text-menta-borde"
           onClick={() => setInvitando('miembro')}
-          className="flex min-h-11 items-center gap-1.5 rounded-xl bg-texto px-3.5 text-sm font-semibold text-white active:scale-95"
-        >
-          <QrCode className="size-4" /> Invitar a mi casa
-        </button>
-      }
-    >
-      {adminPlataforma && (
-        <button
-          type="button"
-          onClick={() => setInvitando('hogar')}
-          className="flex w-full items-center gap-3 rounded-2xl border border-celeste bg-celeste/30 p-3 text-left active:scale-[0.99]"
-        >
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-celeste text-celeste-borde">
-            <House className="size-5" aria-hidden="true" />
-          </span>
-          <span className="min-w-0">
-            <span className="block text-sm font-semibold">Invitar a crear su propia casa</span>
-            <span className="block text-xs text-texto-sec">Para otra familia: tendrá su lista, aparte de la tuya</span>
-          </span>
-        </button>
-      )}
+        />
+        {adminPlataforma && (
+          <BotonInvitar
+            icono={House}
+            titulo="Invitar a crear su casa"
+            detalle="Para otra familia: tendrá su propia lista"
+            estilo="border-celeste bg-celeste/30"
+            estiloIcono="bg-celeste text-celeste-borde"
+            onClick={() => setInvitando('hogar')}
+          />
+        )}
+      </div>
       <div className="rounded-2xl border border-borde bg-tarjeta">
         {isPending ? (
           <div className="flex justify-center p-4">
@@ -158,7 +170,15 @@ function Invitaciones() {
           </ul>
         )}
       </div>
-      {invitando && <Invitar tipo={invitando} onCerrar={() => setInvitando(null)} />}
+      {invitando && (
+        <Invitar
+          key={invitando}
+          tipo={invitando}
+          puedeCrearCasas={adminPlataforma}
+          onCambiarTipo={setInvitando}
+          onCerrar={() => setInvitando(null)}
+        />
+      )}
     </Seccion>
   )
 }
