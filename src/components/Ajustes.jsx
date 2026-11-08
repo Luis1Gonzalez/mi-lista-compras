@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import {
   ChevronDown,
   ChevronUp,
+  House,
   Images,
   LoaderCircle,
   LogOut,
@@ -16,6 +17,7 @@ import {
 import {
   useAuth,
   useExpulsarMiembro,
+  useEsAdminPlataforma,
   useInvitaciones,
   useMiembros,
   useRevocarInvitacion,
@@ -86,22 +88,38 @@ function Seccion({ titulo, descripcion, accion, children }) {
 function Invitaciones() {
   const { data: invitaciones = [], isPending } = useInvitaciones()
   const revocar = useRevocarInvitacion()
-  const [invitando, setInvitando] = useState(false)
+  const adminPlataforma = useEsAdminPlataforma()
+  const [invitando, setInvitando] = useState(null) // 'miembro' | 'hogar' | null
 
   return (
     <Seccion
       titulo="Invitaciones"
-      descripcion="QR de un solo uso, válidos 48 h"
+      descripcion="De un solo uso, válidas 48 h"
       accion={
         <button
           type="button"
-          onClick={() => setInvitando(true)}
+          onClick={() => setInvitando('miembro')}
           className="flex min-h-11 items-center gap-1.5 rounded-xl bg-texto px-3.5 text-sm font-semibold text-white active:scale-95"
         >
           <QrCode className="size-4" /> Invitar
         </button>
       }
     >
+      {adminPlataforma && (
+        <button
+          type="button"
+          onClick={() => setInvitando('hogar')}
+          className="flex w-full items-center gap-3 rounded-2xl border border-celeste bg-celeste/30 p-3 text-left active:scale-[0.99]"
+        >
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-celeste text-celeste-borde">
+            <House className="size-5" aria-hidden="true" />
+          </span>
+          <span className="min-w-0">
+            <span className="block text-sm font-semibold">Invitar a crear su propia casa</span>
+            <span className="block text-xs text-texto-sec">Para otra familia: tendrá su lista, aparte de la tuya</span>
+          </span>
+        </button>
+      )}
       <div className="rounded-2xl border border-borde bg-tarjeta">
         {isPending ? (
           <div className="flex justify-center p-4">
@@ -114,7 +132,10 @@ function Invitaciones() {
             {invitaciones.map((inv) => (
               <li key={inv.id} className="flex items-center gap-3 py-2 pr-2 pl-4">
                 <div className="min-w-0 flex-1 text-sm">
-                  <p className="font-medium">Creada {haceCuanto(inv.created_at)}</p>
+                  <p className="font-medium">
+                    {inv.tipo === 'hogar' ? 'Casa nueva' : 'A tu casa'}
+                    <span className="font-normal text-texto-sec"> · creada {haceCuanto(inv.created_at)}</span>
+                  </p>
                   <p className="text-xs text-texto-sec">
                     Caduca en {quedan(inv.expira_at)} · {formatoFecha(inv.expira_at)}
                   </p>
@@ -137,7 +158,7 @@ function Invitaciones() {
           </ul>
         )}
       </div>
-      {invitando && <Invitar onCerrar={() => setInvitando(false)} />}
+      {invitando && <Invitar tipo={invitando} onCerrar={() => setInvitando(null)} />}
     </Seccion>
   )
 }
@@ -151,7 +172,7 @@ function Miembros() {
   const [expulsando, setExpulsando] = useState(null)
 
   return (
-    <Seccion titulo="Miembros" descripcion={`${miembros.length} de 5`}>
+    <Seccion titulo="Miembros" descripcion={`${miembros.length} de 8`}>
       <div className="rounded-2xl border border-borde bg-tarjeta">
         {isPending ? (
           <div className="flex justify-center p-4">

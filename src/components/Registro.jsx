@@ -10,8 +10,12 @@ export default function Registro() {
   const [params] = useSearchParams()
   const token = params.get('token') ?? ''
   const tokenValido = /^[0-9a-f]{64}$/.test(token)
+  // Invitación para crear una casa nueva. Es solo para la pantalla: el tipo real
+  // lo decide la invitación guardada en la BD.
+  const casaNueva = params.get('nueva') === '1'
 
   const [nombre, setNombre] = useState('')
+  const [nombreHogar, setNombreHogar] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
@@ -63,7 +67,7 @@ export default function Registro() {
     setError('')
     setEnviando(true)
     try {
-      await registrar({ token, nombre, email, password })
+      await registrar({ token, nombre, email, password, nombreHogar: casaNueva ? nombreHogar : null })
       setCompletado(true)
     } catch (err) {
       setError(err.message)
@@ -72,7 +76,14 @@ export default function Registro() {
   }
 
   return (
-    <PantallaAuth titulo="Unirse al hogar" subtitulo="Crea tu cuenta para usar la lista de la casa">
+    <PantallaAuth
+      titulo={casaNueva ? 'Crea tu casa' : 'Unirse al hogar'}
+      subtitulo={
+        casaNueva
+          ? 'Crea tu cuenta y tu lista. Luego podrás invitar a tu familia desde Ajustes'
+          : 'Crea tu cuenta para usar la lista de la casa'
+      }
+    >
       <form onSubmit={enviar} className="space-y-4" noValidate>
         <Campo
           etiqueta="Tu nombre"
@@ -83,6 +94,16 @@ export default function Registro() {
           ayuda="Así te verán los demás en la lista."
           required
         />
+        {casaNueva && (
+          <Campo
+            etiqueta="Nombre de tu casa"
+            maxLength={60}
+            value={nombreHogar}
+            onChange={(e) => setNombreHogar(e.target.value)}
+            placeholder={nombre.trim() ? `Casa de ${nombre.trim()}` : 'Ej.: Casa de los García'}
+            ayuda="Opcional. Si lo dejas vacío se llamará «Casa de» y tu nombre."
+          />
+        )}
         <Campo
           etiqueta="Email"
           type="email"
@@ -107,7 +128,7 @@ export default function Registro() {
         />
         <Mensaje>{error}</Mensaje>
         <BotonEnviar cargando={enviando} disabled={enviando || !formularioValido}>
-          Crear cuenta
+          {casaNueva ? 'Crear cuenta y casa' : 'Crear cuenta'}
         </BotonEnviar>
       </form>
       <div className="mt-5 text-center text-sm">

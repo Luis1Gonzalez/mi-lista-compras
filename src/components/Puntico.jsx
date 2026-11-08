@@ -6,6 +6,9 @@ const ESTILOS = {
   lavanda: 'bg-lavanda border-lavanda-borde text-lavanda-borde',
   amarillo: 'bg-amarillo border-amarillo-borde text-amarillo-borde',
   celeste: 'bg-celeste border-celeste-borde text-celeste-borde',
+  melocoton: 'bg-melocoton border-melocoton-borde text-melocoton-borde',
+  lima: 'bg-lima border-lima-borde text-lima-borde',
+  pizarra: 'bg-pizarra border-pizarra-borde text-pizarra-borde',
 }
 
 const TAMANOS = {

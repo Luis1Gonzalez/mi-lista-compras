@@ -68,9 +68,10 @@ export function AuthProvider({ children }) {
   }, [queryClient])
 
   const registrar = useCallback(
-    async ({ token, nombre, email, password }) => {
+    async ({ token, nombre, email, password, nombreHogar }) => {
       const { error } = await supabase.functions.invoke('aceptar-invitacion', {
-        body: { token, nombre: nombre.trim(), email: email.trim().toLowerCase(), password },
+        // nombre_hogar solo cuenta con invitaciones para crear una casa nueva
+        body: { token, nombre: nombre.trim(), email: email.trim().toLowerCase(), password, nombre_hogar: nombreHogar?.trim() || null },
       })
       if (error) {
         if (error.name === 'FunctionsFetchError') {
@@ -181,6 +182,22 @@ export function useCambiarNombre() {
 
 export const CLAVE_INVITACIONES = ['invitaciones']
 
+// ¿Puede invitar a crear casas nuevas? (lo decide la BD: tabla plataforma_admins)
+export function useEsAdminPlataforma() {
+  const { esOwner } = useAuth()
+  const { data } = useQuery({
+    queryKey: ['adminPlataforma'],
+    enabled: esOwner,
+    staleTime: Infinity,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('es_admin_plataforma')
+      if (error) throw error
+      return data === true
+    },
+  })
+  return data === true
+}
+
 // Activas: sin usar, sin revocar y sin caducar. Nunca se pide el hash.
 export function useInvitaciones() {
   const { esOwner } = useAuth()
@@ -190,7 +207,7 @@ export function useInvitaciones() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('invitaciones')
-        .select('id, created_at, expira_at')
+        .select('id, created_at, expira_at, tipo')
         .is('usada_at', null)
         .eq('revocada', false)
         .gt('expira_at', new Date().toISOString())
@@ -201,12 +218,13 @@ export function useInvitaciones() {
   })
 }
 
-// Devuelve { id, token, expira_at }. El token en claro solo existe en esta respuesta.
+// Devuelve { id, token, expira_at, tipo }. El token en claro solo existe en esta respuesta.
+// tipo: 'miembro' (entra en tu casa) o 'hogar' (crea su propia casa; solo admin de plataforma)
 export function useCrearInvitacion() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async () => {
-      const { data, error } = await supabase.rpc('crear_invitacion')
+    mutationFn: async (tipo = 'miembro') => {
+      const { data, error } = await supabase.rpc('crear_invitacion', { p_tipo: tipo })
       if (error) throw error
       return data
     },

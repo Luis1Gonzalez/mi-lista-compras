@@ -50,12 +50,20 @@ async function sha256Hex(texto: string): Promise<string> {
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('')
 }
 
-type Datos = { token: string; nombre: string; email: string; password: string }
+type Datos = { token: string; nombre: string; email: string; password: string; nombreHogar: string | null }
 
 // Devuelve los datos limpios o un mensaje de error de validación.
 function validar(body: unknown): Datos | string {
   if (!body || typeof body !== 'object') return 'Datos no válidos'
-  const { token, nombre, email, password } = body as Record<string, unknown>
+  const { token, nombre, email, password, nombre_hogar } = body as Record<string, unknown>
+
+  // Solo se usa con invitaciones de tipo 'hogar' (crear una casa nueva)
+  let nombreHogar: string | null = null
+  if (nombre_hogar != null && nombre_hogar !== '') {
+    if (typeof nombre_hogar !== 'string') return 'Nombre de casa no válido'
+    nombreHogar = nombre_hogar.trim()
+    if (nombreHogar.length > 60) return 'El nombre de la casa puede tener como mucho 60 caracteres'
+  }
 
   if (typeof token !== 'string' || !/^[0-9a-f]{64}$/.test(token)) return 'Invitación no válida'
 
@@ -71,7 +79,7 @@ function validar(body: unknown): Datos | string {
   // bcrypt (lo que usa Supabase Auth) ignora lo que pase de 72 bytes
   if (new TextEncoder().encode(password).length > 72) return 'La contraseña es demasiado larga (máximo 72 caracteres)'
 
-  return { token, nombre: nombreLimpio, email: emailLimpio, password }
+  return { token, nombre: nombreLimpio, email: emailLimpio, password, nombreHogar }
 }
 
 Deno.serve(async (req) => {
@@ -112,7 +120,7 @@ Deno.serve(async (req) => {
     .is('usada_at', null)
     .eq('revocada', false)
     .gt('expira_at', ahora)
-    .select('id, household_id')
+    .select('id, household_id, tipo')
     .maybeSingle()
 
   if (errReclamar) {
@@ -138,14 +146,23 @@ Deno.serve(async (req) => {
     }
     userId = creado.user.id
 
-    // 3. Alta en members con el siguiente color libre (lo decide la BD)
-    const { error: errAlta } = await admin.rpc('alta_miembro', {
-      p_user_id: userId,
-      p_household_id: invitacion.household_id,
-      p_nombre: datos.nombre,
-    })
+    // 3. El tipo lo decide la invitación guardada en la BD, nunca el cliente:
+    //    'hogar'   → crea una casa nueva con este usuario como owner
+    //    'miembro' → alta en la casa de quien invitó, con el siguiente color libre
+    const { error: errAlta } =
+      invitacion.tipo === 'hogar'
+        ? await admin.rpc('alta_hogar', {
+            p_user_id: userId,
+            p_nombre: datos.nombre,
+            p_nombre_hogar: datos.nombreHogar ?? '',
+          })
+        : await admin.rpc('alta_miembro', {
+            p_user_id: userId,
+            p_household_id: invitacion.household_id,
+            p_nombre: datos.nombre,
+          })
     if (errAlta) {
-      throw new Error(`alta_miembro: ${errAlta.message}`)
+      throw new Error(`alta (${invitacion.tipo}): ${errAlta.message}`)
     }
 
     // 4. Apuntar quién la usó (si esto falla no deshacemos el alta)

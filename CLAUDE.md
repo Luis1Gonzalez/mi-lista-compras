@@ -83,7 +83,8 @@ mi-lista-compras/
 
 ## Usuarios y roles
 
-- **Un hogar** (`household`) con varios miembros. Cada usuario pertenece a un solo hogar.
+- **Varios hogares** (`households`), totalmente aislados entre sí por RLS. Cada usuario pertenece a un solo hogar; cada hogar tiene como máximo **8 personas** (una por color).
+- **Admin de plataforma** (Luis, tabla `plataforma_admins`): además de owner de su casa, puede generar invitaciones de tipo **«hogar»**. Quien se registra con una crea **su propia casa** (con las categorías iniciales) y queda como su owner; desde ahí invita a su familia.
 - **Roles:**
   - `owner` (Luis): invita, expulsa, administra el catálogo y aprueba provisionales y sugerencias.
   - `miembro`: **solo usa la lista actual** (añadir, marcar, editar) y crea productos provisionales. No ve Catálogo, Aprobaciones ni Ajustes.
@@ -96,6 +97,9 @@ mi-lista-compras/
 | 3 | lavanda | `#D6CCF7` | `#5E45B5` |
 | 4 | amarillo | `#FFE9A3` | `#A07800` |
 | 5 | celeste | `#BFE3FA` | `#1D6FA8` |
+| 6 | melocoton | `#FFD6BF` | `#C2571A` |
+| 7 | lima | `#DDF2B3` | `#5A8A0F` |
+| 8 | pizarra | `#D3DCE6` | `#4A5B70` |
 
   El indicador del usuario es un puntico pequeño con el color de fondo, borde más oscuro y la **inicial** dentro, para distinguirlos también a pleno sol.
 
@@ -139,7 +143,7 @@ mi-lista-compras/
 ### Ajustes (`Ajustes.jsx`) — solo owner
 - **Miembros:** no tienen pestaña de Ajustes. Tocando su puntico arriba a la derecha de la Lista se abre **«Mi cuenta»** (`MiCuenta.jsx`): nombre, color (asignado, no se elige) y cerrar sesión.
 - **Owner:** «Mi perfil» igual que arriba, y además:
-  - generar QR de invitación (`Invitar.jsx`);
+  - generar invitación (`Invitar.jsx`): QR, copiar/compartir enlace y **«Enviar por correo»** (abre la app de correo con asunto y texto ya escritos, `mailto:`). El admin de plataforma ve además **«Invitar a crear su propia casa»**;
   - ver y revocar invitaciones activas;
   - ver miembros y expulsar;
   - **categorías:** crear, renombrar, borrar y reordenar. Al borrar una con productos se avisa de cuántos tiene y hay que elegir a qué categoría pasarlos (RPC `borrar_categoria`; nunca quedan huérfanos). No se puede borrar la última;
@@ -230,6 +234,10 @@ Todas las tablas tienen `household_id`, **RLS activado** y política cerrada por
 - `expira_at` (creación + 48 h)
 - `usada_at null`, `usada_por null`
 - `revocada bool default false`
+- `tipo text check in ('miembro','hogar')` (por defecto `miembro`)
+
+**plataforma_admins**
+- `user_id pk → auth.users`. RLS sin políticas: solo se consulta con `es_admin_plataforma()`.
 
 **Columnas que nunca vienen del cliente:** `household_id`, `anadido_por`, `creado_por`, `sugerido_por`, `cogido_por` y las fechas se rellenan con **triggers** a partir de `auth.uid()`.
 
@@ -243,7 +251,9 @@ Todas `security definer` con `set search_path = ''`, y todas validan la pertenen
 - `finalizar_compra()`: lógica descrita arriba; también la usa el cron.
 - `aprobar_producto(product_id, cambios jsonb)`, `descartar_provisional(product_id)` — owner.
 - `aprobar_sugerencia(id)`, `rechazar_sugerencia(id)` — owner.
-- `crear_invitacion()`: owner; genera el token y guarda su hash; **devuelve el token en claro una sola vez**.
+- `crear_invitacion(tipo)`: owner; genera el token y guarda su hash; **devuelve el token en claro una sola vez**. `tipo = 'hogar'` solo para el admin de plataforma.
+- `alta_miembro(...)`, `alta_hogar(user_id, nombre, nombre_hogar)` — solo `service_role` (Edge Function).
+- `es_admin_plataforma()`.
 - `revocar_invitacion(id)`, `expulsar_miembro(user_id)` — owner; expulsar también borra sus sesiones.
 - `reordenar_categorias(ids uuid[])`, `borrar_categoria(id, destino)` — owner.
 - `fotos_huerfanas()`, `uso_fotos()` — owner; para la limpieza de Storage.
@@ -289,7 +299,7 @@ Publicación para `list_items`, `products`, `sugerencias` y `households`. El cli
 1. Recibe `{ token, nombre, email, password }`. Valida los formatos y que la contraseña tenga mínimo 10 caracteres.
 2. Calcula el `sha256(token)` y **reclama la invitación de forma atómica**: `update ... set usada_at = now() where token_hash = $1 and usada_at is null and not revocada and expira_at > now() returning *`.
 3. Crea el usuario con `auth.admin.createUser({ email, password, email_confirm: true })`.
-4. Inserta en `members` con rol `miembro` y el siguiente color libre.
+4. Según el `tipo` de la invitación (guardado en la BD, nunca lo decide el cliente): `miembro` → `alta_miembro` (rol `miembro`, siguiente color libre); `hogar` → `alta_hogar` (crea la casa con el `nombre_hogar` opcional y el usuario como owner).
 5. Si falla el paso 3 o el 4, **libera la invitación** (`usada_at = null`) y borra el usuario si llegó a crearse.
 6. Devuelve errores genéricos (no revela si un email existe). Responde con CORS limitado al dominio de Netlify.
 
