@@ -39,6 +39,11 @@ export default function HojaInferior({ titulo, onCerrar, alta = false, children 
         className={`relative flex w-full max-w-lg animate-subir flex-col rounded-t-3xl bg-tarjeta pb-[env(safe-area-inset-bottom)] shadow-2xl ${
           alta ? 'h-[90dvh]' : 'max-h-[90dvh]'
         }`}
+        // Al terminar de subir, el contenido empieza siempre arriba (un foco
+        // durante la animación puede haberlo desplazado)
+        onAnimationEnd={(e) => {
+          if (e.target === e.currentTarget) e.currentTarget.querySelector('[data-hoja-cuerpo]')?.scrollTo(0, 0)
+        }}
       >
         <div className="mx-auto mt-2.5 h-1.5 w-10 shrink-0 rounded-full bg-borde" aria-hidden="true" />
         <header className="flex shrink-0 items-center justify-between gap-2 px-4 pt-2 pb-3">
@@ -54,7 +59,9 @@ export default function HojaInferior({ titulo, onCerrar, alta = false, children 
             <X className="size-6" />
           </button>
         </header>
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4">{children}</div>
+        <div data-hoja-cuerpo className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4">
+          {children}
+        </div>
       </section>
     </div>,
     document.body,

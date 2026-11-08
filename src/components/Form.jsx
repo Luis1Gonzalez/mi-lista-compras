@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Check, ChevronLeft, LoaderCircle, Minus, Plus, Search } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth.js'
 import { subirFoto, useCategorias, useProductos } from '../hooks/useCatalogo.js'
@@ -68,6 +68,15 @@ function PasoBuscar({ texto, setTexto, ultimo, onElegir, onCrear }) {
   const { data: productos = [] } = useProductos()
   const { data: categorias = [] } = useCategorias()
   const { datos } = useListaActual()
+  const inputRef = useRef(null)
+
+  // Enfoca el buscador sin desplazar la hoja (autoFocus la llevaba al final)
+  // y deja los resultados empezando por arriba
+  useEffect(() => {
+    const input = inputRef.current
+    input?.focus({ preventScroll: true })
+    input?.closest('[data-hoja-cuerpo]')?.scrollTo(0, 0)
+  }, [])
 
   const nombreCategoria = useMemo(() => new Map(categorias.map((c) => [c.id, c.nombre])), [categorias])
   const indexados = useMemo(() => productos.map((p) => ({ p, n: normalizar(p.nombre) })), [productos])
@@ -101,7 +110,7 @@ function PasoBuscar({ texto, setTexto, ultimo, onElegir, onCrear }) {
             enterKeyHint="search"
             autoComplete="off"
             aria-label="Buscar producto"
-            autoFocus
+            ref={inputRef}
           />
         </div>
         {ultimo && (
