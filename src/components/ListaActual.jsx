@@ -36,7 +36,7 @@ export default function ListaActual() {
   )
 
   return (
-    <main className="space-y-4 p-4 pb-24">
+    <main className="flex min-h-full flex-col gap-4 p-4">
       <header className="flex items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold tracking-tight">Lista</h1>
         {esOwner ? (
@@ -117,19 +117,21 @@ export default function ListaActual() {
         </>
       )}
 
-      <button
-        type="button"
-        onClick={() => setFormAbierto(true)}
-        aria-label="Añadir producto"
-        className="fixed z-20 flex size-14 items-center justify-center rounded-full bg-texto text-white shadow-lg transition active:scale-95"
-        style={{
-          // Sin Navbar (miembros) el botón baja hasta el borde
-          bottom: esOwner ? 'calc(5rem + env(safe-area-inset-bottom) + 0.75rem)' : 'calc(env(safe-area-inset-bottom) + 1.25rem)',
-          right: 'max(1rem, calc((100vw - 32rem) / 2 + 1rem))',
-        }}
-      >
-        <Plus className="size-7" />
-      </button>
+      {/* Empuja el botón al fondo cuando la lista es corta */}
+      <div className="flex-1" aria-hidden="true" />
+
+      {/* Botón "+": pegado al fondo de la zona desplazable (sticky, no fixed,
+          para que no se descoloque en iPhone) */}
+      <div className="pointer-events-none sticky bottom-4 z-20 flex justify-end">
+        <button
+          type="button"
+          onClick={() => setFormAbierto(true)}
+          aria-label="Añadir producto"
+          className="pointer-events-auto flex size-14 items-center justify-center rounded-full bg-texto text-white shadow-lg transition active:scale-95"
+        >
+          <Plus className="size-7" />
+        </button>
+      </div>
 
       {formAbierto && <Form onCerrar={() => setFormAbierto(false)} />}
       {editando && <EditarItem item={editando} onCerrar={() => setEditando(null)} />}

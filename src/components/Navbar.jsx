@@ -18,7 +18,7 @@ export default function Navbar() {
   return (
     <nav
       aria-label="Navegación principal"
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-borde bg-tarjeta/95 pb-[env(safe-area-inset-bottom)] backdrop-blur"
+      className="shrink-0 border-t border-borde bg-tarjeta pb-[env(safe-area-inset-bottom)]"
     >
       <ul className="mx-auto flex max-w-lg">
         {visibles.map(({ to, etiqueta, Icono, end }) => (

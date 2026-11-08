@@ -36,7 +36,7 @@ export default function EstadoConexion() {
   return (
     <div
       role="status"
-      className="sticky top-0 z-20 flex items-center justify-center gap-2 bg-amarillo px-4 py-1.5 pt-[calc(env(safe-area-inset-top)+0.375rem)] text-xs font-medium text-amarillo-borde"
+      className="flex shrink-0 items-center justify-center gap-2 bg-amarillo px-4 py-1.5 text-xs font-medium text-amarillo-borde"
     >
       {enLinea ? <RefreshCw className="size-3.5 animate-spin" /> : <CloudOff className="size-3.5" />}
       {texto}

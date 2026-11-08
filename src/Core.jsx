@@ -1,5 +1,5 @@
-import { lazy, Suspense } from 'react'
-import { Routes, Route, Navigate, Outlet } from 'react-router-dom'
+import { lazy, Suspense, useEffect, useRef } from 'react'
+import { Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom'
 import { LoaderCircle } from 'lucide-react'
 import Login from './components/Login.jsx'
 import RutaProtegida from './components/RutaProtegida.jsx'
@@ -27,24 +27,36 @@ function Cargando() {
   )
 }
 
-// Layout de la zona privada. La Navbar solo la ve el owner: los miembros
-// solo usan la Lista. Aquí viven, mientras haya sesión, la suscripción a
-// Realtime y el barrido diario de fotos sin usar (solo owner).
+// Layout de la zona privada: una columna del alto exacto de la pantalla, con
+// el contenido desplazable en medio y la Navbar como parte del diseño (no
+// `position: fixed`, que en iPhone se descoloca al cerrar el teclado o al
+// cambiar la altura de la pantalla). La Navbar solo la ve el owner.
+// Aquí viven, mientras haya sesión, Realtime y el barrido diario de fotos.
 function LayoutPrivado() {
   const { miembro, esOwner } = useAuth()
+  const { pathname } = useLocation()
+  const contenidoRef = useRef(null)
   useRealtime(miembro?.household_id)
   useLimpiezaAutomatica()
 
+  // Cada pestaña empieza arriba (el contenedor desplazable es compartido)
+  useEffect(() => {
+    contenidoRef.current?.scrollTo(0, 0)
+  }, [pathname])
+
   return (
-    <>
+    <div className="flex h-dvh flex-col pt-[env(safe-area-inset-top)]">
       <EstadoConexion />
-      <div className={esOwner ? 'pb-[calc(5rem+env(safe-area-inset-bottom))]' : 'pb-[env(safe-area-inset-bottom)]'}>
+      <div
+        ref={contenidoRef}
+        className={`min-h-0 flex-1 overflow-y-auto overscroll-contain ${esOwner ? '' : 'pb-[env(safe-area-inset-bottom)]'}`}
+      >
         <Suspense fallback={<Cargando />}>
           <Outlet />
         </Suspense>
       </div>
       {esOwner && <Navbar />}
-    </>
+    </div>
   )
 }
 
