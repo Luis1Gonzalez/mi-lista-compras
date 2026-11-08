@@ -83,10 +83,11 @@ mi-lista-compras/
 
 ## Usuarios y roles
 
-- **Varios hogares** (`households`), totalmente aislados entre sí por RLS. Cada usuario pertenece a un solo hogar; cada hogar tiene como máximo **8 personas** (una por color).
+- **Varios hogares** (`households`), totalmente aislados entre sí por RLS. Cada usuario pertenece a un solo hogar; cada hogar tiene como máximo **5 personas**, owner incluido (una por color).
+- **Catálogo compartido:** los productos aprobados (nombre, unidad, foto, categoría) son **comunes a todas las casas**. Cada casa tiene **su propio precio** de cada producto (tabla `precios`) y **su propio orden** de categorías (tabla `categoria_orden`); las categorías son comunes. Los provisionales son de su casa hasta que su owner los aprueba.
 - **Admin de plataforma** (Luis, tabla `plataforma_admins`): además de owner de su casa, puede generar invitaciones de tipo **«hogar»**. Quien se registra con una crea **su propia casa** (con las categorías iniciales) y queda como su owner; desde ahí invita a su familia.
 - **Roles:**
-  - `owner` (Luis): invita, expulsa, administra el catálogo y aprueba provisionales y sugerencias.
+  - `owner` (uno por casa): invita, expulsa, crea y edita productos y categorías del catálogo común, pone los precios de su casa y aprueba los provisionales y sugerencias de su casa. **Borrar productos o categorías comunes: solo el admin de plataforma** (afecta a todas las casas).
   - `miembro`: **solo usa la lista actual** (añadir, marcar, editar) y crea productos provisionales. No ve Catálogo, Aprobaciones ni Ajustes.
 - **Color automático** al unirse, el siguiente libre de esta paleta (no se repite dentro del hogar):
 
@@ -97,9 +98,6 @@ mi-lista-compras/
 | 3 | lavanda | `#D6CCF7` | `#5E45B5` |
 | 4 | amarillo | `#FFE9A3` | `#A07800` |
 | 5 | celeste | `#BFE3FA` | `#1D6FA8` |
-| 6 | melocoton | `#FFD6BF` | `#C2571A` |
-| 7 | lima | `#DDF2B3` | `#5A8A0F` |
-| 8 | pizarra | `#D3DCE6` | `#4A5B70` |
 
   El indicador del usuario es un puntico pequeño con el color de fondo, borde más oscuro y la **inicial** dentro, para distinguirlos también a pleno sol.
 
@@ -131,8 +129,8 @@ mi-lista-compras/
 - **Producto que no existe:** aparece "Crear «X»" con nombre, categoría (por defecto *general*), unidad, cantidad y nota. Los **miembros no ven precio ni foto** (el owner los completa al revisarlo en Aprobaciones); el owner sí puede ponerlos opcionalmente. Se crea como **provisional** y solo vive en la lista hasta que el owner lo apruebe.
 
 ### Catálogo (`Catalogo.jsx`) — solo owner
-- Productos aprobados por categoría, con buscador y botón **+** para añadirlos rápido a la lista actual.
-- El owner crea, edita y borra productos (`FormProducto.jsx`): nombre, categoría, unidad, precio y foto.
+- Catálogo **común** a todas las casas, por categoría, con buscador y botón **+** para añadirlos rápido a la lista actual.
+- Los owners crean y editan productos (`FormProducto.jsx`): nombre, categoría, unidad y foto son comunes; el **precio es de su casa**. Borrar solo lo ve el admin de plataforma.
 - Los miembros **no ven el catálogo**: buscan sus productos desde el **+** de la lista. (La sugerencia de foto/precio queda en el código y en la BD, pero sin acceso desde la UI de los miembros.)
 
 ### Aprobaciones (`Aprobaciones.jsx`) — solo owner
@@ -182,26 +180,29 @@ Todas las tablas tienen `household_id`, **RLS activado** y política cerrada por
 - `created_at`
 - `unique (household_id, color)`
 
-**categories**
+**categories** (comunes)
 - `id`
-- `household_id`
-- `nombre text (1–30)`
-- `orden int`
-- `unique (household_id, nombre)`
+- `nombre text (1–30)`, único sin distinguir mayúsculas
 
-**products**
+**categoria_orden** (orden de pasillos de cada casa)
+- `household_id`, `category_id`, `orden`; pk `(household_id, category_id)`. Una categoría nueva se añade al final del orden de todas las casas.
+
+**products** (catálogo común + provisionales)
 - `id`
-- `household_id`
+- `household_id` **null en los aprobados** (comunes); el de su casa en los provisionales
 - `nombre text (1–60)`
 - `nombre_normalizado text` (generado: `lower(unaccent(nombre))`)
 - `category_id`
 - `unidad text check in (...)`
-- `precio numeric(10,2) null check (precio >= 0)`
 - `foto_path text null`
 - `estado text check in ('aprobado','provisional')`
 - `creado_por`
 - `created_at`, `updated_at`
-- `unique (household_id, nombre_normalizado)`
+- únicos: `nombre_normalizado` entre los aprobados; `(household_id, nombre_normalizado)` entre los provisionales
+
+**precios** (cada casa los suyos)
+- `household_id`, `product_id`, `precio numeric(10,2) check (precio >= 0)`, `updated_at`
+- pk `(household_id, product_id)`
 
 **list_items**
 - `id`
@@ -213,7 +214,7 @@ Todas las tablas tienen `household_id`, **RLS activado** y política cerrada por
 - `cogido bool default false`
 - `cogido_por`, `cogido_at`
 - `created_at`
-- **Índice único parcial** `(product_id) where cogido = false`: solo puede haber un pendiente por producto.
+- **Índice único parcial** `(household_id, product_id) where cogido = false`: un pendiente por producto en cada casa.
 
 **sugerencias**
 - `id`
@@ -255,7 +256,8 @@ Todas `security definer` con `set search_path = ''`, y todas validan la pertenen
 - `alta_miembro(...)`, `alta_hogar(user_id, nombre, nombre_hogar)` — solo `service_role` (Edge Function).
 - `es_admin_plataforma()`.
 - `revocar_invitacion(id)`, `expulsar_miembro(user_id)` — owner; expulsar también borra sus sesiones.
-- `reordenar_categorias(ids uuid[])`, `borrar_categoria(id, destino)` — owner.
+- `poner_precio(product_id, precio)` — owner; precio de su casa (null = quitarlo).
+- `reordenar_categorias(ids uuid[])` — owner; orden de su casa. `borrar_categoria(id, destino)` — admin de plataforma.
 - `fotos_huerfanas()`, `uso_fotos()` — owner; para la limpieza de Storage.
 - `ping()`: devuelve 1. Es la única ejecutable por `anon`; la usa el keepalive.
 - `bootstrap_owner(email, nombre)`: se ejecuta **una sola vez a mano** en el SQL Editor y crea el hogar, las categorías y el owner. Luego se revoca (o se borra).
@@ -264,8 +266,10 @@ Todas `security definer` con `set search_path = ''`, y todas validan la pertenen
 | Tabla | SELECT | INSERT | UPDATE | DELETE |
 |---|---|---|---|---|
 | members | su hogar | — (solo Edge Function) | el propio `nombre` | owner (vía RPC) |
-| categories | su hogar | owner | owner | owner |
-| products | su hogar | owner, o miembro solo `provisional` (vía RPC) | owner | owner |
+| categories | cualquier casa | owner | owner | admin de plataforma (vía RPC) |
+| categoria_orden | su hogar | vía RPC | vía RPC | — |
+| products | aprobados: todas las casas; provisionales: su casa | owner, o miembro solo `provisional` (vía RPC) | owner (aprobados y provisionales de su casa; `estado` solo vía RPC) | aprobados: admin de plataforma; provisionales: owner de su casa |
+| precios | su hogar | vía RPC (`poner_precio`) | vía RPC | vía RPC |
 | list_items | su hogar | miembros (vía RPC) | miembros del hogar | miembros del hogar |
 | sugerencias | owner + autor | miembros | owner (vía RPC) | owner |
 | invitaciones | owner | vía RPC | vía RPC | — |
@@ -274,7 +278,7 @@ Todas `security definer` con `set search_path = ''`, y todas validan la pertenen
 Cada 15 min: para los hogares con `compra_iniciada_at < now() - interval '12 hours'`, ejecutar la lógica de `finalizar_compra`.
 
 ### Realtime
-Publicación para `list_items`, `products`, `sugerencias` y `households`. El cliente se suscribe filtrando por `household_id`; RLS también protege los eventos.
+Publicación para `list_items`, `products`, `precios`, `sugerencias` y `households`. El cliente se suscribe filtrando por `household_id`, salvo `products` (catálogo común), donde RLS filtra los eventos.
 
 ---
 
@@ -282,7 +286,7 @@ Publicación para `list_items`, `products`, `sugerencias` y `households`. El cli
 
 - Bucket **`productos`**, **privado**. Límite de 2 MB. Solo `image/webp`, `image/jpeg` y `image/png`.
 - **Rutas:**
-  - `{household_id}/catalogo/{product_id}/{uuid}.webp` — solo el owner escribe;
+  - `{household_id}/catalogo/{product_id}/{uuid}.webp` — escribe el owner de esa casa; **todas las casas pueden leerlas** (catálogo común);
   - `{household_id}/provisional/{uuid}.webp` y `{household_id}/sugerencias/{uuid}.webp` — los miembros escriben.
 - Las políticas validan que `storage.foldername(name)[1]` sea el hogar del usuario.
 - Las fotos se sirven con **URLs firmadas** (1 h) y se cachean en el cliente.

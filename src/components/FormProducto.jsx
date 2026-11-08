@@ -113,7 +113,13 @@ export default function FormProducto({ producto, onCerrar, aprobar = false }) {
 
         <SelectorUnidad valor={unidad} onChange={setUnidad} />
 
-        <CampoPrecio id="producto-precio" unidad={unidad} valor={precio} onChange={setPrecio} />
+        <div>
+          <CampoPrecio id="producto-precio" unidad={unidad} valor={precio} onChange={setPrecio} />
+          <p className="mt-1.5 text-xs text-texto-sec">
+            El precio es solo de tu casa. Nombre, foto, categoría y unidad son del catálogo común: los cambios los
+            verán todas las casas.
+          </p>
+        </div>
 
         <Mensaje>{guardar.error && mensajeError(guardar.error)}</Mensaje>
 

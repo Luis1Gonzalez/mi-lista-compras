@@ -18,10 +18,10 @@ const TEXTOS = {
   hogar: {
     titulo: 'Invitar a crear su casa',
     explicacion:
-      'Quien lo use creará su cuenta y SU PROPIA casa, con su lista y su catálogo. Será el administrador y podrá invitar a su familia. No verá nada de la tuya.',
+      'Quien lo use creará su cuenta y SU PROPIA casa, con su lista, sus precios y su familia (hasta 5 personas). Compartiréis el catálogo de productos, pero no verá tu lista ni la de tu familia.',
     asunto: 'Te invito a usar Mi lista de compras en tu casa',
     cuerpo: (enlace, fecha) =>
-      `¡Hola!\n\nTe invito a usar Mi lista de compras, una app para hacer la lista de la compra con tu familia. Abre este enlace, crea tu cuenta y ponle nombre a tu casa:\n\n${enlace}\n\nEl enlace sirve una sola vez y caduca el ${fecha}.\n\nDespués, en Ajustes → Invitar, podrás invitar a tu familia (hasta 8 personas en total). Desde el navegador del móvil puedes añadirla a la pantalla de inicio para usarla como una app.`,
+      `¡Hola!\n\nTe invito a usar Mi lista de compras, una app para hacer la lista de la compra con tu familia. Abre este enlace, crea tu cuenta y ponle nombre a tu casa:\n\n${enlace}\n\nEl enlace sirve una sola vez y caduca el ${fecha}.\n\nDespués, en Ajustes → Invitar, podrás invitar a tu familia (hasta 5 personas en total, contándote a ti). Desde el navegador del móvil puedes añadirla a la pantalla de inicio para usarla como una app.`,
   },
 }
 

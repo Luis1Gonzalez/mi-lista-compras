@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Check, ImagePlus, LoaderCircle, Pencil, Plus, Search, Tag, Trash2 } from 'lucide-react'
-import { useAuth } from '../hooks/useAuth.js'
+import { useAuth, useEsAdminPlataforma } from '../hooks/useAuth.js'
 import { useBorrarProducto, useCategorias, useFotoUrl, useProductos, useSugerir } from '../hooks/useCatalogo.js'
 import { useAgregarItem, useListaActual } from '../hooks/useListaActual.js'
 import { avisar, mensajeError } from '../lib/avisos.js'
@@ -13,6 +13,7 @@ import { Mensaje } from './PantallaAuth.jsx'
 
 export default function Catalogo() {
   const { esOwner } = useAuth()
+  const adminPlataforma = useEsAdminPlataforma()
   const { data: productos, isPending, error, refetch } = useProductos()
   const { data: categorias = [] } = useCategorias()
   const { datos } = useListaActual()
@@ -156,6 +157,7 @@ export default function Catalogo() {
           categoria={categorias.find((c) => c.id === ficha.category_id)?.nombre}
           enLista={pendiente(ficha)}
           esOwner={esOwner}
+          puedeBorrar={adminPlataforma}
           onCerrar={() => setFichaId(null)}
           onEditar={() => setFormulario({ producto: ficha })}
           onFoto={() => setFoto({ path: ficha.foto_path, titulo: ficha.nombre })}
@@ -177,9 +179,10 @@ export default function Catalogo() {
 }
 
 // ---------------------------------------------------------------------
-// Ficha de producto: owner edita/borra; miembros sugieren foto o precio
+// Ficha de producto. El catálogo es común: los owners editan; borrar (afecta
+// a todas las casas) solo el admin de plataforma. Miembros: sugerir foto/precio.
 // ---------------------------------------------------------------------
-function FichaProducto({ producto, categoria, enLista, esOwner, onCerrar, onEditar, onFoto, onAgregar }) {
+function FichaProducto({ producto, categoria, enLista, esOwner, puedeBorrar, onCerrar, onEditar, onFoto, onAgregar }) {
   const [modo, setModo] = useState(null) // 'foto' | 'precio' | 'borrar'
   const { data: url } = useFotoUrl(producto.foto_path)
 
@@ -231,13 +234,15 @@ function FichaProducto({ producto, categoria, enLista, esOwner, onCerrar, onEdit
         </button>
 
         {esOwner ? (
-          <div className="grid grid-cols-2 gap-2">
+          <div className={`grid gap-2 ${puedeBorrar ? 'grid-cols-2' : 'grid-cols-1'}`}>
             <button type="button" className="boton-secundario" onClick={onEditar}>
               <Pencil className="size-4" /> Editar
             </button>
-            <button type="button" className="boton-secundario text-rosa-borde" onClick={() => setModo('borrar')}>
-              <Trash2 className="size-4" /> Borrar
-            </button>
+            {puedeBorrar && (
+              <button type="button" className="boton-secundario text-rosa-borde" onClick={() => setModo('borrar')}>
+                <Trash2 className="size-4" /> Borrar
+              </button>
+            )}
           </div>
         ) : (
           <div className="grid grid-cols-2 gap-2">
@@ -342,9 +347,10 @@ function ConfirmarBorrar({ producto, enLista, onCerrar, onBorrado }) {
     <HojaInferior titulo="¿Borrar producto?" onCerrar={onCerrar}>
       <div className="space-y-2 text-sm text-texto-sec">
         <p>
-          Se borra «{producto.nombre}» del catálogo junto con su foto y sus sugerencias.
+          Se borra «{producto.nombre}» del catálogo común, junto con su foto y sus sugerencias.
+          <strong className="mt-1 block text-texto">Desaparece para todas las casas y de todas sus listas.</strong>
         </p>
-        {enLista && <p className="font-medium text-rosa-borde">También se quitará de la lista actual.</p>}
+        {enLista && <p className="font-medium text-rosa-borde">Ahora mismo está en tu lista.</p>}
       </div>
       <Mensaje>{borrar.error && mensajeError(borrar.error)}</Mensaje>
       <div className="mt-5 space-y-3">

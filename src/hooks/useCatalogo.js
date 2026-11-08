@@ -16,28 +16,42 @@ const VIGENCIA_URL = 60 * 60 // 1 h
 // Consultas
 // ---------------------------------------------------------------------
 
-// Incluye aprobados y provisionales (RLS ya limita al hogar)
+// Catálogo común (aprobados) + provisionales de mi casa, cada uno con el
+// precio de MI casa (tabla precios). RLS ya filtra qué se ve.
 export function useProductos() {
   return useQuery({
     queryKey: CLAVE_PRODUCTOS,
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('products')
-        .select('id, nombre, nombre_normalizado, category_id, unidad, precio, foto_path, estado, creado_por, updated_at')
-        .order('nombre')
-      if (error) throw error
-      return data
+      const [productos, precios] = await Promise.all([
+        supabase
+          .from('products')
+          .select('id, nombre, nombre_normalizado, category_id, unidad, foto_path, estado, creado_por, updated_at')
+          .order('nombre'),
+        supabase.from('precios').select('product_id, precio'),
+      ])
+      if (productos.error) throw productos.error
+      if (precios.error) throw precios.error
+      const precioDe = new Map(precios.data.map((p) => [p.product_id, Number(p.precio)]))
+      return productos.data.map((p) => ({ ...p, precio: precioDe.get(p.id) ?? null }))
     },
   })
 }
 
+// Categorías comunes en el orden de pasillos de MI casa (categoria_orden)
 export function useCategorias() {
   return useQuery({
     queryKey: CLAVE_CATEGORIAS,
     queryFn: async () => {
-      const { data, error } = await supabase.from('categories').select('id, nombre, orden').order('orden')
-      if (error) throw error
-      return data
+      const [categorias, orden] = await Promise.all([
+        supabase.from('categories').select('id, nombre'),
+        supabase.from('categoria_orden').select('category_id, orden'),
+      ])
+      if (categorias.error) throw categorias.error
+      if (orden.error) throw orden.error
+      const ordenDe = new Map(orden.data.map((o) => [o.category_id, o.orden]))
+      return categorias.data
+        .map((c) => ({ ...c, orden: ordenDe.get(c.id) ?? Number.MAX_SAFE_INTEGER }))
+        .sort((a, b) => a.orden - b.orden || a.nombre.localeCompare(b.nombre, 'es'))
     },
   })
 }
@@ -118,7 +132,9 @@ export function useGuardarProducto() {
         ? await subirFoto({ householdId: miembro.household_id, carpeta: 'catalogo', productId: id, foto })
         : null
 
-      const fila = { ...datos }
+      // El producto es común; el precio es solo de mi casa (va aparte)
+      const { precio, ...comunes } = datos
+      const fila = { ...comunes }
       if (nuevaRuta) fila.foto_path = nuevaRuta
       else if (quitarFoto) fila.foto_path = null
 
@@ -130,6 +146,14 @@ export function useGuardarProducto() {
         await borrarFotos([nuevaRuta])
         throw error
       }
+
+      if (!producto || precio !== producto.precio) {
+        const { error: errorPrecio } = await supabase.rpc('poner_precio', { p_product_id: id, p_precio: precio })
+        if (errorPrecio) throw errorPrecio
+      }
+
+      // La foto anterior puede ser de otra casa: si no se puede borrar, la
+      // limpieza diaria de esa casa se encarga
       if ((nuevaRuta || quitarFoto) && producto?.foto_path) {
         await borrarFotos([producto.foto_path])
       }
@@ -199,10 +223,9 @@ const nombreCategoria = (nombre) => nombre.trim().toLowerCase()
 export function useCrearCategoria() {
   const queryClient = useQueryClient()
   return useMutation({
+    // Es común a todas las casas; la BD la añade al final del orden de cada una
     mutationFn: async (nombre) => {
-      const categorias = queryClient.getQueryData(CLAVE_CATEGORIAS) ?? []
-      const orden = Math.max(0, ...categorias.map((c) => c.orden)) + 1
-      const { error } = await supabase.from('categories').insert({ nombre: nombreCategoria(nombre), orden })
+      const { error } = await supabase.from('categories').insert({ nombre: nombreCategoria(nombre) })
       if (error) throw error
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: CLAVE_CATEGORIAS }),

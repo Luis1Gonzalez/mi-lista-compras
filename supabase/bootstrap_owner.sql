@@ -1,6 +1,9 @@
 -- =====================================================================
 -- bootstrap_owner · SE EJECUTA UNA SOLA VEZ, A MANO, EN EL SQL EDITOR
 -- =====================================================================
+-- Solo para un proyecto de Supabase nuevo (con todas las migraciones ya
+-- aplicadas). En el proyecto actual ya se ejecutó: las casas nuevas se crean
+-- ahora con las invitaciones de tipo «hogar».
 -- No está en migrations/ a propósito: no debe volver a crearse nunca.
 -- Requisito: haber creado antes tu usuario en Authentication → Users →
 -- "Add user" → "Create new user" (marcando "Auto Confirm User").
@@ -40,10 +43,15 @@ begin
   insert into public.members (user_id, household_id, nombre, color, rol)
   values (v_uid, v_h, btrim(p_nombre), 'rosa', 'owner');
 
-  insert into public.categories (household_id, nombre, orden)
-  select v_h, t.nombre, t.orden
+  -- Primer owner = admin de plataforma (puede invitar a crear otras casas)
+  insert into public.plataforma_admins (user_id) values (v_uid) on conflict do nothing;
+
+  -- Categorías comunes iniciales. El trigger les da orden en esta casa (1..7)
+  insert into public.categories (nombre)
+  select t.nombre
     from unnest(array['frutas', 'verduras', 'despensa', 'bebidas', 'limpieza', 'higiene', 'general'])
-         with ordinality as t(nombre, orden);
+         with ordinality as t(nombre, orden)
+   order by t.orden;
 
   return v_h;
 end;

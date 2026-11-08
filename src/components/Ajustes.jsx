@@ -172,7 +172,7 @@ function Miembros() {
   const [expulsando, setExpulsando] = useState(null)
 
   return (
-    <Seccion titulo="Miembros" descripcion={`${miembros.length} de 8`}>
+    <Seccion titulo="Miembros" descripcion={`${miembros.length} de 5`}>
       <div className="rounded-2xl border border-borde bg-tarjeta">
         {isPending ? (
           <div className="flex justify-center p-4">
@@ -251,6 +251,8 @@ function Categorias() {
   const { data: categorias = [] } = useCategorias()
   const { data: productos = [] } = useProductos()
   const reordenar = useReordenarCategorias()
+  // Las categorías son comunes a todas las casas: borrar solo el admin
+  const adminPlataforma = useEsAdminPlataforma()
   const [editando, setEditando] = useState(null) // { categoria } | { nueva: true }
   const [borrando, setBorrando] = useState(null)
 
@@ -271,7 +273,7 @@ function Categorias() {
   return (
     <Seccion
       titulo="Categorías"
-      descripcion="En este orden salen en la lista: ponlas como los pasillos"
+      descripcion="Comunes a todas las casas. El orden es solo el tuyo: ponlas como los pasillos de tu súper"
       accion={
         <button
           type="button"
@@ -319,15 +321,17 @@ function Categorias() {
               >
                 <ChevronDown className="size-5" />
               </button>
-              <button
-                type="button"
-                onClick={() => setBorrando(c)}
-                disabled={categorias.length <= 1}
-                aria-label={`Borrar ${c.nombre}`}
-                className="flex size-11 items-center justify-center rounded-xl text-rosa-borde disabled:opacity-25"
-              >
-                <Trash2 className="size-5" />
-              </button>
+              {adminPlataforma && (
+                <button
+                  type="button"
+                  onClick={() => setBorrando(c)}
+                  disabled={categorias.length <= 1}
+                  aria-label={`Borrar ${c.nombre}`}
+                  className="flex size-11 items-center justify-center rounded-xl text-rosa-borde disabled:opacity-25"
+                >
+                  <Trash2 className="size-5" />
+                </button>
+              )}
             </li>
           )
         })}
@@ -389,7 +393,9 @@ function FormCategoria({ categoria, categorias, onCerrar }) {
           />
           {repetida && <p className="mt-1.5 text-sm text-rosa-borde">Ya hay una categoría con ese nombre.</p>}
           {!categoria && (
-            <p className="mt-1.5 text-xs text-texto-sec">Se añade al final; luego puedes subirla con las flechas.</p>
+            <p className="mt-1.5 text-xs text-texto-sec">
+              La verán todas las casas. Se añade al final de tu orden; luego puedes subirla con las flechas.
+            </p>
           )}
         </div>
         {mutacion.error && <p className="text-sm text-rosa-borde">{mensajeError(mutacion.error)}</p>}
@@ -434,8 +440,8 @@ function ConfirmarBorrarCategoria({ categoria, categorias, numProductos, onCerra
           <>
             <p className="flex items-start gap-2 rounded-xl bg-amarillo/50 p-3 text-sm text-amarillo-borde">
               <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-              Tiene {numProductos} producto{numProductos > 1 ? 's' : ''}. Para que no se queden sin categoría, se
-              pasarán a la que elijas (también los que están en la lista).
+              Tiene {numProductos} producto{numProductos > 1 ? 's' : ''} del catálogo común. Para que no se queden sin
+              categoría, se pasarán a la que elijas, también para las demás casas.
             </p>
             <div>
               <label htmlFor="destino-categoria" className="etiqueta">

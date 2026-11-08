@@ -41,10 +41,16 @@ export function useRealtime(householdId) {
       )
       // Los DELETE no admiten filtro en Supabase Realtime; solo traen el id
       .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'list_items' }, () => refrescar(CLAVE_LISTA))
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'products', filter: filtro }, () =>
+      // Catálogo común: lo puede cambiar cualquier casa, así que sin filtro por
+      // hogar (RLS solo deja llegar los comunes y los provisionales propios)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'products' }, () =>
         refrescar(CLAVE_PRODUCTOS),
       )
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'products', filter: filtro }, () =>
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'products' }, () =>
+        refrescar(CLAVE_PRODUCTOS),
+      )
+      // Precios de mi casa (van dentro de los productos)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'precios', filter: filtro }, () =>
         refrescar(CLAVE_PRODUCTOS),
       )
       .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'products' }, () =>
