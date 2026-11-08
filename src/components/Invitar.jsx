@@ -9,8 +9,9 @@ import { Mensaje } from './PantallaAuth.jsx'
 
 const TEXTOS = {
   miembro: {
-    titulo: 'Invitar a casa',
-    explicacion: 'Quien lo use creará su cuenta y entrará en la lista de tu casa.',
+    titulo: 'Invitar a TU casa',
+    explicacion:
+      'Para alguien de tu familia: entrará en TU casa, verá tu lista y podrá añadir y marcar productos. Si es para otra familia, usa «Invitar a crear su propia casa».',
     asunto: 'Te invito a la lista de la compra de casa',
     cuerpo: (enlace, fecha) =>
       `¡Hola!\n\nTe invito a nuestra lista de la compra compartida. Abre este enlace y crea tu cuenta:\n\n${enlace}\n\nEl enlace sirve una sola vez y caduca el ${fecha}.\n\nCuando entres, desde el navegador del móvil puedes añadirla a la pantalla de inicio para usarla como una app.`,

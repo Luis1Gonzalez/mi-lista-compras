@@ -101,7 +101,7 @@ function Invitaciones() {
           onClick={() => setInvitando('miembro')}
           className="flex min-h-11 items-center gap-1.5 rounded-xl bg-texto px-3.5 text-sm font-semibold text-white active:scale-95"
         >
-          <QrCode className="size-4" /> Invitar
+          <QrCode className="size-4" /> Invitar a mi casa
         </button>
       }
     >
