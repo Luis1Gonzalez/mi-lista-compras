@@ -17,7 +17,7 @@ const VIGENCIA_URL = 60 * 60 // 1 h
 // ---------------------------------------------------------------------
 
 // Catálogo común (aprobados) + provisionales de mi casa, cada uno con el
-// precio de MI casa (tabla precios). RLS ya filtra qué se ve.
+// precio y el supermercado de MI casa (tabla precios). RLS ya filtra qué se ve.
 export function useProductos() {
   return useQuery({
     queryKey: CLAVE_PRODUCTOS,
@@ -27,12 +27,20 @@ export function useProductos() {
           .from('products')
           .select('id, nombre, nombre_normalizado, category_id, unidad, foto_path, estado, creado_por, updated_at')
           .order('nombre'),
-        supabase.from('precios').select('product_id, precio'),
+        supabase.from('precios').select('product_id, precio, supermercado'),
       ])
       if (productos.error) throw productos.error
       if (precios.error) throw precios.error
-      const precioDe = new Map(precios.data.map((p) => [p.product_id, Number(p.precio)]))
-      return productos.data.map((p) => ({ ...p, precio: precioDe.get(p.id) ?? null }))
+      const deMiCasa = new Map(precios.data.map((p) => [p.product_id, p]))
+      return productos.data.map((p) => {
+        const propio = deMiCasa.get(p.id)
+        return {
+          ...p,
+          // Puede haber supermercado sin precio: null no es 0 €
+          precio: propio?.precio == null ? null : Number(propio.precio),
+          supermercado: propio?.supermercado ?? null,
+        }
+      })
     },
   })
 }
@@ -132,8 +140,8 @@ export function useGuardarProducto() {
         ? await subirFoto({ householdId: miembro.household_id, carpeta: 'catalogo', productId: id, foto })
         : null
 
-      // El producto es común; el precio es solo de mi casa (va aparte)
-      const { precio, ...comunes } = datos
+      // El producto es común; precio y supermercado son solo de mi casa (van aparte)
+      const { precio, supermercado, ...comunes } = datos
       const fila = { ...comunes }
       if (nuevaRuta) fila.foto_path = nuevaRuta
       else if (quitarFoto) fila.foto_path = null
@@ -150,6 +158,14 @@ export function useGuardarProducto() {
       if (!producto || precio !== producto.precio) {
         const { error: errorPrecio } = await supabase.rpc('poner_precio', { p_product_id: id, p_precio: precio })
         if (errorPrecio) throw errorPrecio
+      }
+
+      if ((supermercado ?? null) !== (producto?.supermercado ?? null)) {
+        const { error: errorSuper } = await supabase.rpc('poner_supermercado', {
+          p_product_id: id,
+          p_supermercado: supermercado,
+        })
+        if (errorSuper) throw errorSuper
       }
 
       // La foto anterior puede ser de otra casa: si no se puede borrar, la

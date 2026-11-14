@@ -127,6 +127,7 @@ export default function Catalogo() {
                         <span className="block truncate font-medium">{p.nombre}</span>
                         <span className="flex items-center gap-1.5 truncate text-sm text-texto-sec">
                           {p.precio != null ? `${formatoEuros(p.precio)}/${p.unidad}` : `Sin precio · ${p.unidad}`}
+                          {p.supermercado && <span className="truncate"> · {p.supermercado}</span>}
                           {enLista && (
                             <span className="inline-flex items-center gap-0.5 text-menta-borde">
                               · <Check className="size-3.5" strokeWidth={3} /> en la lista
@@ -220,6 +221,10 @@ function FichaProducto({ producto, categoria, enLista, esOwner, puedeBorrar, onC
           <div className="rounded-xl bg-fondo p-3">
             <dt className="text-xs text-texto-sec">Precio</dt>
             <dd className="font-medium">{producto.precio != null ? formatoEuros(producto.precio) : '—'}</dd>
+          </div>
+          <div className="col-span-3 rounded-xl bg-fondo p-3">
+            <dt className="text-xs text-texto-sec">Supermercado</dt>
+            <dd className="truncate font-medium">{producto.supermercado ?? '—'}</dd>
           </div>
         </dl>
 

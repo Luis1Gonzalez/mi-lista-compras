@@ -244,6 +244,7 @@ export function registrarMutacionesLista(qc) {
           category_id: v.categoryId,
           unidad: v.unidad,
           precio: v.precio,
+          supermercado: null,
           foto_path: v.fotoPath ?? null,
           estado: 'provisional',
           creado_por: v.userId,

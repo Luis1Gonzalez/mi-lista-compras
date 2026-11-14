@@ -84,7 +84,7 @@ mi-lista-compras/
 ## Usuarios y roles
 
 - **Varios hogares** (`households`), totalmente aislados entre sí por RLS. Cada usuario pertenece a un solo hogar; cada hogar tiene como máximo **5 personas**, owner incluido (una por color).
-- **Catálogo compartido:** los productos aprobados (nombre, unidad, foto, categoría) son **comunes a todas las casas**. Cada casa tiene **su propio precio** de cada producto (tabla `precios`) y **su propio orden** de categorías (tabla `categoria_orden`); las categorías son comunes. Los provisionales son de su casa hasta que su owner los aprueba.
+- **Catálogo compartido:** los productos aprobados (nombre, unidad, foto, categoría) son **comunes a todas las casas**. Cada casa tiene **su propio precio y su propio supermercado** de cada producto (tabla `precios`) y **su propio orden** de categorías (tabla `categoria_orden`); las categorías son comunes. Los provisionales son de su casa hasta que su owner los aprueba.
 - **Admin de plataforma** (Luis, tabla `plataforma_admins`): además de owner de su casa, puede generar invitaciones de tipo **«hogar»**. Quien se registra con una crea **su propia casa** (con las categorías iniciales) y queda como su owner; desde ahí invita a su familia.
 - **Roles:**
   - `owner` (uno por casa): invita, expulsa, crea y edita productos y categorías del catálogo común, pone los precios de su casa y aprueba los provisionales y sugerencias de su casa. **Borrar productos o categorías comunes: solo el admin de plataforma** (afecta a todas las casas).
@@ -130,7 +130,7 @@ mi-lista-compras/
 
 ### Catálogo (`Catalogo.jsx`) — solo owner
 - Catálogo **común** a todas las casas, por categoría, con buscador y botón **+** para añadirlos rápido a la lista actual.
-- Los owners crean y editan productos (`FormProducto.jsx`): nombre, categoría, unidad y foto son comunes; el **precio es de su casa**. Borrar solo lo ve el admin de plataforma.
+- Los owners crean y editan productos (`FormProducto.jsx`): nombre, categoría, unidad y foto son comunes; el **precio y el supermercado** (dónde lo compra esa casa, con sugerencias de los ya usados) **son de su casa**. El supermercado se ve en el catálogo, la ficha, el buscador y la lista. Borrar solo lo ve el admin de plataforma.
 - Los miembros **no ven el catálogo**: buscan sus productos desde el **+** de la lista. (La sugerencia de foto/precio queda en el código y en la BD, pero sin acceso desde la UI de los miembros.)
 
 ### Aprobaciones (`Aprobaciones.jsx`) — solo owner
@@ -200,8 +200,9 @@ Todas las tablas tienen `household_id`, **RLS activado** y política cerrada por
 - `created_at`, `updated_at`
 - únicos: `nombre_normalizado` entre los aprobados; `(household_id, nombre_normalizado)` entre los provisionales
 
-**precios** (cada casa los suyos)
-- `household_id`, `product_id`, `precio numeric(10,2) check (precio >= 0)`, `updated_at`
+**precios** (datos del producto en cada casa)
+- `household_id`, `product_id`, `precio numeric(10,2) null check (precio >= 0)`, `supermercado text null (1–40)`, `updated_at`
+- al menos uno de los dos (`precio` o `supermercado`); si se quitan ambos, la fila se borra
 - pk `(household_id, product_id)`
 
 **list_items**
@@ -256,7 +257,7 @@ Todas `security definer` con `set search_path = ''`, y todas validan la pertenen
 - `alta_miembro(...)`, `alta_hogar(user_id, nombre, nombre_hogar)` — solo `service_role` (Edge Function).
 - `es_admin_plataforma()`.
 - `revocar_invitacion(id)`, `expulsar_miembro(user_id)` — owner; expulsar también borra sus sesiones.
-- `poner_precio(product_id, precio)` — owner; precio de su casa (null = quitarlo).
+- `poner_precio(product_id, precio)`, `poner_supermercado(product_id, supermercado)` — owner; datos de su casa (null = quitarlo).
 - `reordenar_categorias(ids uuid[])` — owner; orden de su casa. `borrar_categoria(id, destino)` — admin de plataforma.
 - `fotos_huerfanas()`, `uso_fotos()` — owner; para la limpieza de Storage.
 - `ping()`: devuelve 1. Es la única ejecutable por `anon`; la usa el keepalive.
@@ -385,7 +386,7 @@ Se va poco la señal, pero la app tiene que aguantarlo:
 
 - Notificaciones push.
 - Historial de compras.
-- Precios por supermercado.
+- Precios por supermercado (varios precios de un producto según la tienda). Sí existe un único campo «supermercado» por producto y casa.
 - Modo oscuro.
 - Subir fotos sin conexión.
 

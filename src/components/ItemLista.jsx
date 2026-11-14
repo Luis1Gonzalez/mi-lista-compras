@@ -40,6 +40,7 @@ function ItemLista({ item, onMarcar, onEditar, onFoto }) {
         </span>
         <span className="block truncate text-sm text-texto-sec">
           {formatoCantidad(item.cantidad, producto.unidad)}
+          {producto.supermercado && <> · {producto.supermercado}</>}
           {item.nota && <> · {item.nota}</>}
         </span>
       </button>

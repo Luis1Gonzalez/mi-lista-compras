@@ -25,6 +25,12 @@ export default function FormProducto({ producto, onCerrar, aprobar = false }) {
   const [categoryId, setCategoryId] = useState(producto?.category_id ?? general?.id ?? '')
   const [unidad, setUnidad] = useState(producto?.unidad ?? 'ud')
   const [precio, setPrecio] = useState(producto?.precio != null ? String(producto.precio).replace('.', ',') : '')
+  const [supermercado, setSupermercado] = useState(producto?.supermercado ?? '')
+
+  // Supermercados ya usados en mi casa, para sugerirlos y no escribirlos de dos formas
+  const supermercados = [...new Set(productos.map((p) => p.supermercado).filter(Boolean))].sort((a, b) =>
+    a.localeCompare(b, 'es'),
+  )
   const [foto, setFoto] = useState(null)
   const [quitarFoto, setQuitarFoto] = useState(false)
 
@@ -40,7 +46,13 @@ export default function FormProducto({ producto, onCerrar, aprobar = false }) {
     guardar.mutate(
       {
         producto,
-        datos: { nombre: nombreLimpio, category_id: categoryId, unidad, precio: valorPrecio },
+        datos: {
+          nombre: nombreLimpio,
+          category_id: categoryId,
+          unidad,
+          precio: valorPrecio,
+          supermercado: supermercado.trim() || null,
+        },
         foto,
         quitarFoto,
       },
@@ -113,11 +125,30 @@ export default function FormProducto({ producto, onCerrar, aprobar = false }) {
 
         <SelectorUnidad valor={unidad} onChange={setUnidad} />
 
+        <CampoPrecio id="producto-precio" unidad={unidad} valor={precio} onChange={setPrecio} />
+
         <div>
-          <CampoPrecio id="producto-precio" unidad={unidad} valor={precio} onChange={setPrecio} />
+          <label htmlFor="producto-supermercado" className="etiqueta">
+            Supermercado <span className="font-normal text-texto-sec">(opcional)</span>
+          </label>
+          <input
+            id="producto-supermercado"
+            className="campo"
+            list="supermercados-casa"
+            maxLength={40}
+            placeholder="Ej.: Mercadona"
+            autoComplete="off"
+            value={supermercado}
+            onChange={(e) => setSupermercado(e.target.value)}
+          />
+          <datalist id="supermercados-casa">
+            {supermercados.map((s) => (
+              <option key={s} value={s} />
+            ))}
+          </datalist>
           <p className="mt-1.5 text-xs text-texto-sec">
-            El precio es solo de tu casa. Nombre, foto, categoría y unidad son del catálogo común: los cambios los
-            verán todas las casas.
+            Precio y supermercado son solo de tu casa. Nombre, foto, categoría y unidad son del catálogo común: los
+            cambios los verán todas las casas.
           </p>
         </div>
 

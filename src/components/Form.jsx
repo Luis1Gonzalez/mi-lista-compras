@@ -153,6 +153,7 @@ function PasoBuscar({ texto, setTexto, ultimo, onElegir, onCrear }) {
                   <span className="block truncate text-sm text-texto-sec">
                     {nombreCategoria.get(p.category_id)} ·{' '}
                     {p.precio != null ? `${formatoEuros(p.precio)}/${p.unidad}` : p.unidad}
+                    {p.supermercado && ` · ${p.supermercado}`}
                   </span>
                 </span>
                 {pendiente && (
