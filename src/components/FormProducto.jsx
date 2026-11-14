@@ -27,10 +27,13 @@ export default function FormProducto({ producto, onCerrar, aprobar = false }) {
   const [precio, setPrecio] = useState(producto?.precio != null ? String(producto.precio).replace('.', ',') : '')
   const [supermercado, setSupermercado] = useState(producto?.supermercado ?? '')
 
-  // Supermercados ya usados en mi casa, para sugerirlos y no escribirlos de dos formas
-  const supermercados = [...new Set(productos.map((p) => p.supermercado).filter(Boolean))].sort((a, b) =>
-    a.localeCompare(b, 'es'),
-  )
+  // Supermercados ya usados en mi casa (cada uno una vez, aunque se haya escrito
+  // con otras mayúsculas o tildes), para sugerirlos y no escribirlos de dos formas
+  const supermercados = [
+    ...new Map(
+      productos.filter((p) => p.supermercado).map((p) => [normalizar(p.supermercado), p.supermercado]),
+    ).values(),
+  ].sort((a, b) => a.localeCompare(b, 'es'))
   const [foto, setFoto] = useState(null)
   const [quitarFoto, setQuitarFoto] = useState(false)
 
@@ -134,18 +137,13 @@ export default function FormProducto({ producto, onCerrar, aprobar = false }) {
           <input
             id="producto-supermercado"
             className="campo"
-            list="supermercados-casa"
             maxLength={40}
             placeholder="Ej.: Mercadona"
             autoComplete="off"
             value={supermercado}
             onChange={(e) => setSupermercado(e.target.value)}
           />
-          <datalist id="supermercados-casa">
-            {supermercados.map((s) => (
-              <option key={s} value={s} />
-            ))}
-          </datalist>
+          <SugerenciasSupermercado lista={supermercados} texto={supermercado} onElegir={setSupermercado} />
           <p className="mt-1.5 text-xs text-texto-sec">
             Precio y supermercado son solo de tu casa. Nombre, foto, categoría y unidad son del catálogo común: los
             cambios los verán todas las casas.
@@ -166,6 +164,29 @@ export default function FormProducto({ producto, onCerrar, aprobar = false }) {
 // ---------------------------------------------------------------------
 // Piezas compartidas con otros formularios
 // ---------------------------------------------------------------------
+
+// Supermercados ya usados en la casa como botones (el <datalist> nativo apenas
+// se ve en iPhone). Se filtran según lo escrito, sin distinguir tildes.
+function SugerenciasSupermercado({ lista, texto, onElegir }) {
+  const q = normalizar(texto)
+  const visibles = lista.filter((s) => normalizar(s) !== q && (!q || normalizar(s).includes(q))).slice(0, 8)
+  if (visibles.length === 0) return null
+
+  return (
+    <div className="mt-2 flex flex-wrap gap-2" aria-label="Supermercados usados en tu casa">
+      {visibles.map((s) => (
+        <button
+          key={s}
+          type="button"
+          onClick={() => onElegir(s)}
+          className="min-h-9 rounded-full border border-borde bg-fondo px-3 text-sm text-texto active:scale-95"
+        >
+          {s}
+        </button>
+      ))}
+    </div>
+  )
+}
 
 export function SelectorUnidad({ valor, onChange }) {
   return (
