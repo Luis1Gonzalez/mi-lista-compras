@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
-import { Camera, Crop, LoaderCircle, RefreshCw, Trash2 } from 'lucide-react'
+import { Camera, Crop, LoaderCircle, RefreshCw, Trash2, X } from 'lucide-react'
 import { useCategorias, useFotoUrl, useGuardarProducto, useProductos } from '../hooks/useCatalogo.js'
 import { useAprobarProducto } from '../hooks/useSugerencias.js'
 import { comprimirImagen } from '../lib/imagenes.js'
@@ -7,6 +7,8 @@ import { avisar, mensajeError } from '../lib/avisos.js'
 import { UNIDADES, leerPrecio, normalizar } from '../lib/formato.js'
 import HojaInferior from './HojaInferior.jsx'
 import { Mensaje } from './PantallaAuth.jsx'
+import LogoSupermercado from './LogoSupermercado.jsx'
+import { NOMBRES_CADENAS, claveSupermercado, nombreSupermercado } from '../lib/supermercados.js'
 
 // El editor (y su librería) solo se descarga cuando se elige una foto
 const EditorFoto = lazy(() => import('./EditorFoto.jsx'))
@@ -27,13 +29,15 @@ export default function FormProducto({ producto, onCerrar, aprobar = false }) {
   const [precio, setPrecio] = useState(producto?.precio != null ? String(producto.precio).replace('.', ',') : '')
   const [supermercado, setSupermercado] = useState(producto?.supermercado ?? '')
 
-  // Supermercados ya usados en mi casa (cada uno una vez, aunque se haya escrito
-  // con otras mayúsculas o tildes), para sugerirlos y no escribirlos de dos formas
+  // Para elegir sin escribir: primero los que ya usa mi casa y después las
+  // cadenas conocidas. Cada uno una vez (misma cadena aunque se escriba distinto).
+  const usados = productos
+    .map((p) => p.supermercado)
+    .filter(Boolean)
+    .sort((a, b) => a.localeCompare(b, 'es'))
   const supermercados = [
-    ...new Map(
-      productos.filter((p) => p.supermercado).map((p) => [normalizar(p.supermercado), p.supermercado]),
-    ).values(),
-  ].sort((a, b) => a.localeCompare(b, 'es'))
+    ...new Map([...usados, ...NOMBRES_CADENAS].map((s) => [claveSupermercado(s), s])).values(),
+  ]
   const [foto, setFoto] = useState(null)
   const [quitarFoto, setQuitarFoto] = useState(false)
 
@@ -134,15 +138,32 @@ export default function FormProducto({ producto, onCerrar, aprobar = false }) {
           <label htmlFor="producto-supermercado" className="etiqueta">
             Supermercado <span className="font-normal text-texto-sec">(opcional)</span>
           </label>
-          <input
-            id="producto-supermercado"
-            className="campo"
-            maxLength={40}
-            placeholder="Ej.: Mercadona"
-            autoComplete="off"
-            value={supermercado}
-            onChange={(e) => setSupermercado(e.target.value)}
-          />
+          <div className="relative">
+            {supermercado.trim() && (
+              <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2">
+                <LogoSupermercado supermercado={supermercado} tamano="md" />
+              </span>
+            )}
+            <input
+              id="producto-supermercado"
+              className={`campo ${supermercado.trim() ? 'pl-13' : ''} pr-11`}
+              maxLength={40}
+              placeholder="Elige abajo o escribe otro"
+              autoComplete="off"
+              value={supermercado}
+              onChange={(e) => setSupermercado(e.target.value)}
+            />
+            {supermercado && (
+              <button
+                type="button"
+                onClick={() => setSupermercado('')}
+                aria-label="Quitar supermercado"
+                className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-texto-sec"
+              >
+                <X className="size-5" />
+              </button>
+            )}
+          </div>
           <SugerenciasSupermercado lista={supermercados} texto={supermercado} onElegir={setSupermercado} />
           <p className="mt-1.5 text-xs text-texto-sec">
             Precio y supermercado son solo de tu casa. Nombre, foto, categoría y unidad son del catálogo común: los
@@ -165,23 +186,29 @@ export default function FormProducto({ producto, onCerrar, aprobar = false }) {
 // Piezas compartidas con otros formularios
 // ---------------------------------------------------------------------
 
-// Supermercados ya usados en la casa como botones (el <datalist> nativo apenas
-// se ve en iPhone). Se filtran según lo escrito, sin distinguir tildes.
+// Supermercados como botones con su logo, en una fila que se desliza (el
+// <datalist> nativo apenas se ve en iPhone). Se filtran según lo escrito.
 function SugerenciasSupermercado({ lista, texto, onElegir }) {
   const q = normalizar(texto)
-  const visibles = lista.filter((s) => normalizar(s) !== q && (!q || normalizar(s).includes(q))).slice(0, 8)
+  const actual = claveSupermercado(texto)
+  const visibles = lista.filter(
+    (s) => claveSupermercado(s) !== actual && (!q || normalizar(s).includes(q) || normalizar(nombreSupermercado(s)).includes(q)),
+  )
   if (visibles.length === 0) return null
 
   return (
-    <div className="mt-2 flex flex-wrap gap-2" aria-label="Supermercados usados en tu casa">
+    <div
+      className="-mx-4 mt-2 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]"
+      aria-label="Elegir supermercado"
+    >
       {visibles.map((s) => (
         <button
           key={s}
           type="button"
-          onClick={() => onElegir(s)}
-          className="min-h-9 rounded-full border border-borde bg-fondo px-3 text-sm text-texto active:scale-95"
+          onClick={() => onElegir(nombreSupermercado(s))}
+          className="flex min-h-10 shrink-0 items-center rounded-full border border-borde bg-fondo py-1 pr-3 pl-1.5 text-sm text-texto active:scale-95"
         >
-          {s}
+          <LogoSupermercado supermercado={s} tamano="md" conNombre />
         </button>
       ))}
     </div>

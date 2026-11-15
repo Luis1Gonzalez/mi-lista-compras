@@ -8,6 +8,7 @@ import { cantidadInicial, formatoCantidad, formatoEuros, leerPrecio, normalizar,
 import HojaInferior from './HojaInferior.jsx'
 import AvisoDuplicado from './AvisoDuplicado.jsx'
 import FotoModal, { Miniatura } from './FotoModal.jsx'
+import LogoSupermercado from './LogoSupermercado.jsx'
 import FormProducto, { CampoPrecio, SelectorFoto } from './FormProducto.jsx'
 import { Mensaje } from './PantallaAuth.jsx'
 
@@ -126,8 +127,8 @@ export default function Catalogo() {
                       <span className="min-w-0">
                         <span className="block truncate font-medium">{p.nombre}</span>
                         <span className="flex items-center gap-1.5 truncate text-sm text-texto-sec">
+                          <LogoSupermercado supermercado={p.supermercado} tamano="xs" />
                           {p.precio != null ? `${formatoEuros(p.precio)}/${p.unidad}` : `Sin precio · ${p.unidad}`}
-                          {p.supermercado && <span className="truncate"> · {p.supermercado}</span>}
                           {enLista && (
                             <span className="inline-flex items-center gap-0.5 text-menta-borde">
                               · <Check className="size-3.5" strokeWidth={3} /> en la lista
@@ -224,7 +225,9 @@ function FichaProducto({ producto, categoria, enLista, esOwner, puedeBorrar, onC
           </div>
           <div className="col-span-3 rounded-xl bg-fondo p-3">
             <dt className="text-xs text-texto-sec">Supermercado</dt>
-            <dd className="truncate font-medium">{producto.supermercado ?? '—'}</dd>
+            <dd className="mt-0.5 font-medium">
+              {producto.supermercado ? <LogoSupermercado supermercado={producto.supermercado} tamano="md" conNombre /> : '—'}
+            </dd>
           </div>
         </dl>
 

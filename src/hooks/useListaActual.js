@@ -3,6 +3,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase.js'
 import { avisar, mensajeError } from '../lib/avisos.js'
 import { normalizar } from '../lib/formato.js'
+import { claveSupermercado, nombreSupermercado } from '../lib/supermercados.js'
 import { CLAVE_PRODUCTOS, borrarFotos, useCategorias, useProductos } from './useCatalogo.js'
 import { useAuth, useMiembros } from './useAuth.js'
 
@@ -56,6 +57,92 @@ export function useHogar() {
 const porNombre = (a, b) => a.producto.nombre.localeCompare(b.producto.nombre, 'es')
 const porCogidoAt = (a, b) => (a.cogido_at ?? '').localeCompare(b.cogido_at ?? '')
 
+export function calcularTotales(items) {
+  const totales = { pendiente: 0, cogido: 0, sinPrecio: 0 }
+  for (const i of items) {
+    if (i.producto.precio == null) {
+      totales.sinPrecio++
+      continue
+    }
+    const subtotal = i.cantidad * Number(i.producto.precio)
+    if (i.cogido) totales.cogido += subtotal
+    else totales.pendiente += subtotal
+  }
+  return totales
+}
+
+// Clave de filtro para los productos sin supermercado
+export const SIN_SUPERMERCADO = '__sin__'
+const claveDe = (item) => claveSupermercado(item.producto.supermercado) ?? SIN_SUPERMERCADO
+
+// Organiza la lista para pintarla según la vista elegida:
+//   agrupar: 'categoria' (orden de pasillos) | 'supermercado'
+//   filtro:  clave de un supermercado (o SIN_SUPERMERCADO) para ver solo eso; null = todo
+// Devuelve los grupos de pendientes, los cogidos, los totales de lo visible y
+// los supermercados presentes en la lista (para los botones de filtro).
+export function organizarLista(datos, { agrupar = 'categoria', filtro = null } = {}) {
+  // Supermercados presentes en toda la lista, con cuántos pendientes tiene cada uno
+  const presentes = new Map()
+  for (const i of datos.items) {
+    const clave = claveDe(i)
+    if (!presentes.has(clave)) presentes.set(clave, { clave, supermercado: i.producto.supermercado ?? null, pendientes: 0 })
+    if (!i.cogido) presentes.get(clave).pendientes++
+  }
+  const conNombre = [...presentes.values()].filter((p) => p.clave !== SIN_SUPERMERCADO)
+  const supermercados = conNombre.length
+    ? [
+        ...conNombre.sort((a, b) => nombreSupermercado(a.supermercado).localeCompare(nombreSupermercado(b.supermercado), 'es')),
+        ...(presentes.has(SIN_SUPERMERCADO) ? [presentes.get(SIN_SUPERMERCADO)] : []),
+      ]
+    : []
+
+  const filtroValido = filtro && presentes.has(filtro) ? filtro : null
+  const visibles = filtroValido ? datos.items.filter((i) => claveDe(i) === filtroValido) : datos.items
+  const pendientes = visibles.filter((i) => !i.cogido)
+
+  let grupos
+  if (agrupar === 'supermercado') {
+    const ordenCategoria = new Map(datos.categorias.map((c, indice) => [c.id, indice]))
+    const porSuper = new Map()
+    for (const i of pendientes) {
+      const clave = claveDe(i)
+      if (!porSuper.has(clave)) porSuper.set(clave, { clave, supermercado: i.producto.supermercado ?? null, items: [] })
+      porSuper.get(clave).items.push(i)
+    }
+    grupos = [...porSuper.values()]
+      .map((g) => ({
+        ...g,
+        // Dentro de cada supermercado, por orden de pasillos y luego por nombre
+        items: g.items.sort(
+          (a, b) =>
+            (ordenCategoria.get(a.producto.category_id) ?? 999) - (ordenCategoria.get(b.producto.category_id) ?? 999) ||
+            porNombre(a, b),
+        ),
+      }))
+      .sort(
+        (a, b) =>
+          Number(a.clave === SIN_SUPERMERCADO) - Number(b.clave === SIN_SUPERMERCADO) ||
+          nombreSupermercado(a.supermercado).localeCompare(nombreSupermercado(b.supermercado), 'es'),
+      )
+  } else {
+    grupos = datos.categorias
+      .map((categoria) => ({
+        clave: categoria.id,
+        categoria,
+        items: pendientes.filter((i) => i.producto.category_id === categoria.id).sort(porNombre),
+      }))
+      .filter((g) => g.items.length > 0)
+  }
+
+  return {
+    grupos,
+    cogidos: visibles.filter((i) => i.cogido).sort((a, b) => porCogidoAt(b, a)),
+    totales: calcularTotales(visibles),
+    supermercados,
+    filtro: filtroValido,
+  }
+}
+
 export function useListaActual() {
   const items = useItems()
   const productos = useProductos()
@@ -80,17 +167,10 @@ export function useListaActual() {
       }))
       .filter((i) => i.producto)
 
-    const totales = { pendiente: 0, cogido: 0, sinPrecio: 0 }
+    const totales = calcularTotales(lista)
     const pendientePorProducto = new Map()
     for (const i of lista) {
       if (!i.cogido) pendientePorProducto.set(i.product_id, i)
-      if (i.producto.precio == null) {
-        totales.sinPrecio++
-        continue
-      }
-      const subtotal = i.cantidad * Number(i.producto.precio)
-      if (i.cogido) totales.cogido += subtotal
-      else totales.pendiente += subtotal
     }
 
     // Pendientes agrupados por categoría (orden de pasillos)…
@@ -112,6 +192,8 @@ export function useListaActual() {
       : null
 
     return {
+      items: lista,
+      categorias: categorias.data,
       grupos,
       cogidos,
       totales,

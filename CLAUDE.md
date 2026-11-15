@@ -106,7 +106,7 @@ mi-lista-compras/
 ## Funcionalidades
 
 ### Lista actual (`ListaActual.jsx`)
-- Productos agrupados por **categoría**, en el orden configurado (orden de pasillos).
+- Productos agrupados por **categoría** (orden de pasillos) o por **supermercado**, a elegir con «Agrupar por». Fila de **filtro por supermercado** (logos) para ver solo lo de una tienda; los totales pasan a ser los de esa tienda. La elección se recuerda en el móvil (localStorage).
 - Cada ítem muestra:
   - nombre y cantidad con su unidad (ej. "1,5 kg");
   - nota opcional;
@@ -130,7 +130,7 @@ mi-lista-compras/
 
 ### Catálogo (`Catalogo.jsx`) — solo owner
 - Catálogo **común** a todas las casas, por categoría, con buscador y botón **+** para añadirlos rápido a la lista actual.
-- Los owners crean y editan productos (`FormProducto.jsx`): nombre, categoría, unidad y foto son comunes; el **precio y el supermercado** (dónde lo compra esa casa, con sugerencias de los ya usados) **son de su casa**. El supermercado se ve en el catálogo, la ficha, el buscador y la lista. Borrar solo lo ve el admin de plataforma.
+- Los owners crean y editan productos (`FormProducto.jsx`): nombre, categoría, unidad y foto son comunes; el **precio y el supermercado** (dónde lo compra esa casa, con sugerencias de los ya usados) **son de su casa**. El supermercado se muestra con su **logo** (pequeño) en el catálogo, la ficha, el buscador y la lista: `lib/supermercados.js` reconoce las cadenas habituales en España por el nombre escrito y `public/supermercados/` guarda sus logos (empaquetados en la app: funcionan sin conexión y no se piden a terceros). Si no es una cadena conocida, se muestran sus iniciales. Al editar, las cadenas aparecen como botones con logo para elegir sin escribir. Borrar solo lo ve el admin de plataforma.
 - Los miembros **no ven el catálogo**: buscan sus productos desde el **+** de la lista. (La sugerencia de foto/precio queda en el código y en la BD, pero sin acceso desde la UI de los miembros.)
 
 ### Aprobaciones (`Aprobaciones.jsx`) — solo owner

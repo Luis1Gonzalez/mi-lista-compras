@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { LoaderCircle, Plus, ShoppingBasket, ShoppingCart, Trash2 } from 'lucide-react'
 import {
+  SIN_SUPERMERCADO,
+  organizarLista,
   useEditarItem,
   useFinalizarCompra,
   useHogar,
@@ -8,6 +10,8 @@ import {
   useMarcarCogido,
   useQuitarItem,
 } from '../hooks/useListaActual.js'
+import { nombreSupermercado } from '../lib/supermercados.js'
+import LogoSupermercado from './LogoSupermercado.jsx'
 import { formatoEuros, haceCuanto, leerCantidad } from '../lib/formato.js'
 import ItemLista from './ItemLista.jsx'
 import Form, { SelectorCantidad } from './Form.jsx'
@@ -27,6 +31,18 @@ export default function ListaActual() {
   const [confirmarFin, setConfirmarFin] = useState(false)
   const [foto, setFoto] = useState(null)
   const [cuentaAbierta, setCuentaAbierta] = useState(false)
+
+  const [preferencias, cambiarPreferencias] = usePreferenciasVista()
+  const vista = useMemo(
+    () => (datos ? organizarLista(datos, preferencias) : null),
+    [datos, preferencias],
+  )
+  const supermercadoFiltrado = vista?.supermercados.find((s) => s.clave === vista.filtro)
+  const nombreFiltro = vista?.filtro
+    ? vista.filtro === SIN_SUPERMERCADO
+      ? 'sin supermercado'
+      : nombreSupermercado(supermercadoFiltrado?.supermercado)
+    : null
 
   const onMarcar = useCallback((item) => marcar({ itemId: item.id, cogido: !item.cogido }), [marcar])
   const onEditar = useCallback((item) => setEditando(item), [])
@@ -67,7 +83,7 @@ export default function ListaActual() {
         </div>
       ) : (
         <>
-          <Totales totales={datos.totales} />
+          <Totales totales={vista.totales} filtro={nombreFiltro} />
 
           {datos.compra && <FranjaCompra compra={datos.compra} onFinalizar={() => setConfirmarFin(true)} />}
 
@@ -79,34 +95,52 @@ export default function ListaActual() {
             </div>
           ) : (
             <>
-              {datos.grupos.length === 0 && (
-                <p className="py-6 text-center text-sm text-texto-sec">Todo cogido. ¡Buen trabajo!</p>
+              <ControlesVista
+                agrupar={preferencias.agrupar}
+                filtro={vista.filtro}
+                supermercados={vista.supermercados}
+                onAgrupar={(agrupar) => cambiarPreferencias({ agrupar })}
+                onFiltrar={(filtro) => cambiarPreferencias({ filtro })}
+              />
+
+              {vista.grupos.length === 0 && (
+                <p className="py-6 text-center text-sm text-texto-sec">
+                  {vista.filtro ? `No queda nada pendiente de ${nombreFiltro}.` : 'Todo cogido. ¡Buen trabajo!'}
+                </p>
               )}
 
-              {datos.grupos.map(({ categoria, items }) => (
-                <section key={categoria.id} aria-labelledby={`cat-${categoria.id}`}>
+              {vista.grupos.map((grupo) => (
+                <section key={grupo.clave} aria-labelledby={`grupo-${grupo.clave}`}>
                   <h2
-                    id={`cat-${categoria.id}`}
-                    className="mb-1.5 px-1 text-xs font-semibold tracking-wide text-texto-sec uppercase"
+                    id={`grupo-${grupo.clave}`}
+                    className="mb-1.5 flex items-center gap-1.5 px-1 text-xs font-semibold tracking-wide text-texto-sec uppercase"
                   >
-                    {categoria.nombre}
-                    <span className="font-normal normal-case"> · {items.length}</span>
+                    {grupo.categoria ? (
+                      grupo.categoria.nombre
+                    ) : grupo.supermercado ? (
+                      <span className="normal-case">
+                        <LogoSupermercado supermercado={grupo.supermercado} tamano="sm" conNombre />
+                      </span>
+                    ) : (
+                      'Sin supermercado'
+                    )}
+                    <span className="font-normal normal-case">· {grupo.items.length}</span>
                   </h2>
                   <ul className="divide-y divide-borde overflow-hidden rounded-2xl border border-borde bg-tarjeta">
-                    {items.map((item) => (
+                    {grupo.items.map((item) => (
                       <ItemLista key={item.id} item={item} onMarcar={onMarcar} onEditar={onEditar} onFoto={onFoto} />
                     ))}
                   </ul>
                 </section>
               ))}
 
-              {datos.cogidos.length > 0 && (
+              {vista.cogidos.length > 0 && (
                 <section aria-labelledby="cat-cogidos" className="pt-2">
                   <h2 id="cat-cogidos" className="mb-1.5 px-1 text-xs font-semibold tracking-wide text-texto-sec uppercase">
-                    Cogidos<span className="font-normal normal-case"> · {datos.cogidos.length}</span>
+                    Cogidos<span className="font-normal normal-case"> · {vista.cogidos.length}</span>
                   </h2>
                   <ul className="divide-y divide-borde overflow-hidden rounded-2xl border border-borde bg-fondo">
-                    {datos.cogidos.map((item) => (
+                    {vista.cogidos.map((item) => (
                       <ItemLista key={item.id} item={item} onMarcar={onMarcar} onEditar={onEditar} onFoto={onFoto} />
                     ))}
                   </ul>
@@ -148,10 +182,114 @@ export default function ListaActual() {
   )
 }
 
-function Totales({ totales }) {
+// Vista elegida (agrupar y filtro): se recuerda en este móvil. Es una
+// comodidad local; si el almacenamiento no está disponible, se usa la de serie.
+const CLAVE_VISTA = 'mi-lista:vista-lista'
+const VISTA_INICIAL = { agrupar: 'categoria', filtro: null }
+
+function usePreferenciasVista() {
+  const [preferencias, setPreferencias] = useState(() => {
+    try {
+      return { ...VISTA_INICIAL, ...JSON.parse(localStorage.getItem(CLAVE_VISTA) ?? '{}') }
+    } catch {
+      return VISTA_INICIAL
+    }
+  })
+  const cambiar = useCallback((cambios) => {
+    setPreferencias((actual) => {
+      const nuevas = { ...actual, ...cambios }
+      try {
+        localStorage.setItem(CLAVE_VISTA, JSON.stringify(nuevas))
+      } catch {
+        // sin almacenamiento: la preferencia dura hasta cerrar la app
+      }
+      return nuevas
+    })
+  }, [])
+  return [preferencias, cambiar]
+}
+
+function ControlesVista({ agrupar, filtro, supermercados, onAgrupar, onFiltrar }) {
+  const opciones = [
+    { valor: 'categoria', etiqueta: 'Categoría' },
+    { valor: 'supermercado', etiqueta: 'Supermercado' },
+  ]
+
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center gap-2 text-sm">
+        <span className="text-texto-sec">Agrupar por</span>
+        <div className="inline-flex rounded-xl border border-borde bg-tarjeta p-0.5" role="group" aria-label="Agrupar por">
+          {opciones.map((o) => (
+            <button
+              key={o.valor}
+              type="button"
+              onClick={() => onAgrupar(o.valor)}
+              aria-pressed={agrupar === o.valor}
+              className={`min-h-9 rounded-lg px-3 font-medium transition-colors ${
+                agrupar === o.valor ? 'bg-texto text-white' : 'text-texto-sec'
+              }`}
+            >
+              {o.etiqueta}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Filtro por supermercado (solo si algún producto de la lista lo tiene) */}
+      {supermercados.length > 0 && (
+        <div
+          className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]"
+          role="group"
+          aria-label="Ver solo un supermercado"
+        >
+          <ChipFiltro activo={!filtro} onClick={() => onFiltrar(null)}>
+            Todos
+          </ChipFiltro>
+          {supermercados.map((s) => (
+            <ChipFiltro
+              key={s.clave}
+              activo={filtro === s.clave}
+              onClick={() => onFiltrar(filtro === s.clave ? null : s.clave)}
+            >
+              {s.clave === SIN_SUPERMERCADO ? (
+                'Sin supermercado'
+              ) : (
+                <LogoSupermercado supermercado={s.supermercado} tamano="sm" conNombre />
+              )}
+              {s.pendientes > 0 && <span className="text-xs opacity-70">{s.pendientes}</span>}
+            </ChipFiltro>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function ChipFiltro({ activo, onClick, children }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={activo}
+      className={`flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border px-3 text-sm font-medium transition-colors ${
+        activo ? 'border-texto bg-texto text-white' : 'border-borde bg-tarjeta text-texto'
+      }`}
+    >
+      {children}
+    </button>
+  )
+}
+
+function Totales({ totales, filtro }) {
   const { pendiente, cogido, sinPrecio } = totales
   return (
     <section aria-label="Totales" className="grid grid-cols-2 gap-3">
+      {filtro && (
+        <p className="col-span-2 -mb-1 px-1 text-xs text-texto-sec">
+          Totales de <span className="font-medium text-texto">{filtro}</span>
+        </p>
+      )}
       <div className="rounded-2xl border border-borde bg-tarjeta p-3">
         <p className="text-xs text-texto-sec">Pendiente</p>
         <p className="text-xl font-semibold tabular-nums">{formatoEuros(pendiente)}</p>

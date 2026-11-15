@@ -19,6 +19,7 @@ import AvisoDuplicado from './AvisoDuplicado.jsx'
 import { CampoPrecio, SelectorFoto, SelectorUnidad } from './FormProducto.jsx'
 import { Mensaje } from './PantallaAuth.jsx'
 import { FotoGrande, Miniatura } from './FotoModal.jsx'
+import LogoSupermercado from './LogoSupermercado.jsx'
 
 // Hoja para añadir productos a la lista actual. Se queda abierta tras añadir,
 // para poder meter varios seguidos.
@@ -150,10 +151,12 @@ function PasoBuscar({ texto, setTexto, ultimo, onElegir, onCrear }) {
                       </span>
                     )}
                   </span>
-                  <span className="block truncate text-sm text-texto-sec">
-                    {nombreCategoria.get(p.category_id)} ·{' '}
-                    {p.precio != null ? `${formatoEuros(p.precio)}/${p.unidad}` : p.unidad}
-                    {p.supermercado && ` · ${p.supermercado}`}
+                  <span className="flex min-w-0 items-center gap-1.5 text-sm text-texto-sec">
+                    <LogoSupermercado supermercado={p.supermercado} tamano="xs" />
+                    <span className="truncate">
+                      {nombreCategoria.get(p.category_id)} ·{' '}
+                      {p.precio != null ? `${formatoEuros(p.precio)}/${p.unidad}` : p.unidad}
+                    </span>
                   </span>
                 </span>
                 {pendiente && (

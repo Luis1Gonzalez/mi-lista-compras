@@ -3,6 +3,7 @@ import { Check } from 'lucide-react'
 import { formatoCantidad } from '../lib/formato.js'
 import Puntico from './Puntico.jsx'
 import { Miniatura } from './FotoModal.jsx'
+import LogoSupermercado from './LogoSupermercado.jsx'
 
 function ItemLista({ item, onMarcar, onEditar, onFoto }) {
   const { producto, cogido } = item
@@ -38,10 +39,12 @@ function ItemLista({ item, onMarcar, onEditar, onFoto }) {
             </span>
           )}
         </span>
-        <span className="block truncate text-sm text-texto-sec">
-          {formatoCantidad(item.cantidad, producto.unidad)}
-          {producto.supermercado && <> · {producto.supermercado}</>}
-          {item.nota && <> · {item.nota}</>}
+        <span className="flex min-w-0 items-center gap-1.5 text-sm text-texto-sec">
+          <LogoSupermercado supermercado={producto.supermercado} tamano="xs" />
+          <span className="truncate">
+            {formatoCantidad(item.cantidad, producto.unidad)}
+            {item.nota && <> · {item.nota}</>}
+          </span>
         </span>
       </button>
 
