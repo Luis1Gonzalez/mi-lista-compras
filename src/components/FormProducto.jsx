@@ -28,16 +28,6 @@ export default function FormProducto({ producto, onCerrar, aprobar = false }) {
   const [unidad, setUnidad] = useState(producto?.unidad ?? 'ud')
   const [precio, setPrecio] = useState(producto?.precio != null ? String(producto.precio).replace('.', ',') : '')
   const [supermercado, setSupermercado] = useState(producto?.supermercado ?? '')
-
-  // Para elegir sin escribir: primero los que ya usa mi casa y después las
-  // cadenas conocidas. Cada uno una vez (misma cadena aunque se escriba distinto).
-  const usados = productos
-    .map((p) => p.supermercado)
-    .filter(Boolean)
-    .sort((a, b) => a.localeCompare(b, 'es'))
-  const supermercados = [
-    ...new Map([...usados, ...NOMBRES_CADENAS].map((s) => [claveSupermercado(s), s])).values(),
-  ]
   const [foto, setFoto] = useState(null)
   const [quitarFoto, setQuitarFoto] = useState(false)
 
@@ -134,42 +124,12 @@ export default function FormProducto({ producto, onCerrar, aprobar = false }) {
 
         <CampoPrecio id="producto-precio" unidad={unidad} valor={precio} onChange={setPrecio} />
 
-        <div>
-          <label htmlFor="producto-supermercado" className="etiqueta">
-            Supermercado <span className="font-normal text-texto-sec">(opcional)</span>
-          </label>
-          <div className="relative">
-            {supermercado.trim() && (
-              <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2">
-                <LogoSupermercado supermercado={supermercado} tamano="md" />
-              </span>
-            )}
-            <input
-              id="producto-supermercado"
-              className={`campo ${supermercado.trim() ? 'pl-13' : ''} pr-11`}
-              maxLength={40}
-              placeholder="Elige abajo o escribe otro"
-              autoComplete="off"
-              value={supermercado}
-              onChange={(e) => setSupermercado(e.target.value)}
-            />
-            {supermercado && (
-              <button
-                type="button"
-                onClick={() => setSupermercado('')}
-                aria-label="Quitar supermercado"
-                className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-texto-sec"
-              >
-                <X className="size-5" />
-              </button>
-            )}
-          </div>
-          <SugerenciasSupermercado lista={supermercados} texto={supermercado} onElegir={setSupermercado} />
-          <p className="mt-1.5 text-xs text-texto-sec">
-            Precio y supermercado son solo de tu casa. Nombre, foto, categoría y unidad son del catálogo común: los
-            cambios los verán todas las casas.
-          </p>
-        </div>
+        <CampoSupermercado
+          id="producto-supermercado"
+          valor={supermercado}
+          onChange={setSupermercado}
+          ayuda="Precio y supermercado son solo de tu casa. Nombre, foto, categoría y unidad son del catálogo común: los cambios los verán todas las casas."
+        />
 
         <Mensaje>{guardar.error && mensajeError(guardar.error)}</Mensaje>
 
@@ -186,6 +146,61 @@ export default function FormProducto({ producto, onCerrar, aprobar = false }) {
 // Piezas compartidas con otros formularios
 // ---------------------------------------------------------------------
 
+// Campo de supermercado: logo de la cadena dentro del campo, botón para
+// borrarlo y, debajo, botones con logo para elegir sin escribir (primero los
+// que ya usa la casa y después las cadenas conocidas).
+export function CampoSupermercado({ id, valor, onChange, requerido = false, ayuda }) {
+  const { data: productos = [] } = useProductos()
+  const usados = productos
+    .map((p) => p.supermercado)
+    .filter(Boolean)
+    .sort((a, b) => a.localeCompare(b, 'es'))
+  const lista = [...new Map([...usados, ...NOMBRES_CADENAS].map((s) => [claveSupermercado(s), s])).values()]
+  const hay = valor.trim() !== ''
+
+  return (
+    <div>
+      <label htmlFor={id} className="etiqueta">
+        Supermercado{' '}
+        {requerido ? (
+          <span className="font-normal text-rosa-borde">(obligatorio)</span>
+        ) : (
+          <span className="font-normal text-texto-sec">(opcional)</span>
+        )}
+      </label>
+      <div className="relative">
+        {hay && (
+          <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2">
+            <LogoSupermercado supermercado={valor} tamano="md" />
+          </span>
+        )}
+        <input
+          id={id}
+          className={`campo ${hay ? 'pl-13' : ''} pr-11`}
+          maxLength={40}
+          placeholder="Elige abajo o escribe otro"
+          autoComplete="off"
+          aria-required={requerido}
+          value={valor}
+          onChange={(e) => onChange(e.target.value)}
+        />
+        {valor && (
+          <button
+            type="button"
+            onClick={() => onChange('')}
+            aria-label="Quitar supermercado"
+            className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-texto-sec"
+          >
+            <X className="size-5" />
+          </button>
+        )}
+      </div>
+      <SugerenciasSupermercado lista={lista} texto={valor} onElegir={onChange} />
+      {ayuda && <p className="mt-1.5 text-xs text-texto-sec">{ayuda}</p>}
+    </div>
+  )
+}
+
 // Supermercados como botones con su logo, en una fila que se desliza (el
 // <datalist> nativo apenas se ve en iPhone). Se filtran según lo escrito.
 function SugerenciasSupermercado({ lista, texto, onElegir }) {
@@ -198,7 +213,7 @@ function SugerenciasSupermercado({ lista, texto, onElegir }) {
 
   return (
     <div
-      className="-mx-4 mt-2 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]"
+      className="-mx-4 mt-2 flex gap-2 overflow-x-auto px-4 pb-1 scrollbar-none"
       aria-label="Elegir supermercado"
     >
       {visibles.map((s) => (

@@ -126,7 +126,7 @@ mi-lista-compras/
 - Se elige el producto, la cantidad (su unidad viene del producto) y una nota opcional.
 - **Duplicado:** si el producto ya está **pendiente** en la lista, se abre `AvisoDuplicado`: "La leche ya está en la lista (2 ud, la añadió Luis)", con dos opciones: **Sumar cantidad** o **Fue un error**.
   - Si el producto está **cogido** en la compra actual, no cuenta como duplicado y se crea un pendiente nuevo.
-- **Producto que no existe:** aparece "Crear «X»" con nombre, categoría (por defecto *general*), unidad, cantidad y nota. Los **miembros no ven precio ni foto** (el owner los completa al revisarlo en Aprobaciones); el owner sí puede ponerlos opcionalmente. Se crea como **provisional** y solo vive en la lista hasta que el owner lo apruebe.
+- **Producto que no existe:** aparece "Crear «X»" con nombre, categoría (por defecto *general*), unidad, **supermercado (obligatorio para todos; se elige con los botones de logos o se escribe)**, cantidad y nota. La BD también lo exige (`crear_producto_provisional` falla sin supermercado). Los **miembros no ven precio ni foto** (el owner los completa al revisarlo en Aprobaciones); el owner sí puede ponerlos opcionalmente. Se crea como **provisional** y solo vive en la lista hasta que el owner lo apruebe.
 
 ### Catálogo (`Catalogo.jsx`) — solo owner
 - Catálogo **común** a todas las casas, por categoría, con buscador y botón **+** para añadirlos rápido a la lista actual.
@@ -248,7 +248,7 @@ Todas `security definer` con `set search_path = ''`, y todas validan la pertenen
 
 - Helpers: `mi_household()`, `es_owner()`.
 - `agregar_item(product_id, cantidad, nota, sumar bool)`: si ya hay un pendiente y `sumar = false`, devuelve el conflicto con los datos del ítem existente (para mostrar el aviso); si `sumar = true`, suma la cantidad.
-- `crear_producto_provisional(nombre, category_id, unidad, precio, cantidad, nota)`: crea el producto provisional y su ítem en una sola transacción.
+- `crear_producto_provisional(nombre, category_id, unidad, supermercado, precio, cantidad, nota, ...)`: crea el producto provisional y su ítem en una sola transacción; el supermercado es obligatorio y se guarda como el de esa casa.
 - `marcar_cogido(item_id, cogido bool)`: si no hay compra activa, la inicia.
 - `finalizar_compra()`: lógica descrita arriba; también la usa el cron.
 - `aprobar_producto(product_id, cambios jsonb)`, `descartar_provisional(product_id)` — owner.

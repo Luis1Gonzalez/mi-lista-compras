@@ -16,7 +16,7 @@ import {
 } from '../lib/formato.js'
 import HojaInferior from './HojaInferior.jsx'
 import AvisoDuplicado from './AvisoDuplicado.jsx'
-import { CampoPrecio, SelectorFoto, SelectorUnidad } from './FormProducto.jsx'
+import { CampoPrecio, CampoSupermercado, SelectorFoto, SelectorUnidad } from './FormProducto.jsx'
 import { Mensaje } from './PantallaAuth.jsx'
 import { FotoGrande, Miniatura } from './FotoModal.jsx'
 import LogoSupermercado from './LogoSupermercado.jsx'
@@ -271,6 +271,7 @@ function PasoCrear({ nombreInicial, onListo, onVolver, onElegirExistente }) {
   const [categoryId, setCategoryId] = useState(general?.id ?? '')
   const [unidad, setUnidad] = useState('ud')
   const [precio, setPrecio] = useState('')
+  const [supermercado, setSupermercado] = useState('')
   const [cantidad, setCantidad] = useState('1')
   const [nota, setNota] = useState('')
   const [foto, setFoto] = useState(null)
@@ -287,7 +288,9 @@ function PasoCrear({ nombreInicial, onListo, onVolver, onElegirExistente }) {
     !existente &&
     categoryId &&
     valorPrecio !== undefined &&
-    valorCantidad !== null
+    valorCantidad !== null &&
+    // Obligatorio (también lo exige la BD)
+    supermercado.trim() !== ''
 
   async function enviar(e) {
     e.preventDefault()
@@ -315,6 +318,7 @@ function PasoCrear({ nombreInicial, onListo, onVolver, onElegirExistente }) {
       precio: valorPrecio,
       cantidad: valorCantidad,
       nota: nota.trim(),
+      supermercado: supermercado.trim(),
       fotoPath,
     })
     onListo(nombreLimpio)
@@ -372,6 +376,8 @@ function PasoCrear({ nombreInicial, onListo, onVolver, onElegirExistente }) {
         </label>
         <SelectorCantidad id="cantidad-nueva" valor={cantidad} onChange={setCantidad} unidad={unidad} />
       </div>
+
+      <CampoSupermercado id="supermercado-nuevo" valor={supermercado} onChange={setSupermercado} requerido />
 
       {esOwner && <CampoPrecio id="precio-nuevo" unidad={unidad} valor={precio} onChange={setPrecio} />}
 

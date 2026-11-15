@@ -239,7 +239,7 @@ function ControlesVista({ agrupar, filtro, supermercados, onAgrupar, onFiltrar }
       {/* Filtro por supermercado (solo si algún producto de la lista lo tiene) */}
       {supermercados.length > 0 && (
         <div
-          className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]"
+          className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 scrollbar-none"
           role="group"
           aria-label="Ver solo un supermercado"
         >
