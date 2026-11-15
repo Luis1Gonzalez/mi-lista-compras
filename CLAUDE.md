@@ -106,7 +106,7 @@ mi-lista-compras/
 ## Funcionalidades
 
 ### Lista actual (`ListaActual.jsx`)
-- Productos agrupados por **categoría** (orden de pasillos) o por **supermercado**, a elegir con «Agrupar por». Fila de **filtro por supermercado** (logos) para ver solo lo de una tienda —los productos de «Cualquiera» también salen, porque se pueden comprar ahí—; los totales pasan a ser los de esa tienda. Agrupando por supermercado, «Cualquiera» tiene su grupo («En cualquier supermercado») tras las tiendas. La elección se recuerda en el móvil (localStorage).
+- Productos agrupados por **categoría** (orden de pasillos) o por **supermercado**, a elegir con «Agrupar por». Sin fila de filtros (saturaba la vista). Agrupando por supermercado, «Cualquiera» tiene su grupo («En cualquier supermercado») tras las tiendas. La elección se recuerda en el móvil (localStorage).
 - Cada ítem muestra:
   - nombre y cantidad con su unidad (ej. "1,5 kg");
   - nota opcional;

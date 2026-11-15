@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { LoaderCircle, Plus, ShoppingBasket, ShoppingCart, Trash2 } from 'lucide-react'
 import {
-  SIN_SUPERMERCADO,
   organizarLista,
   useEditarItem,
   useFinalizarCompra,
@@ -10,7 +9,7 @@ import {
   useMarcarCogido,
   useQuitarItem,
 } from '../hooks/useListaActual.js'
-import { CLAVE_CUALQUIERA, CUALQUIERA, nombreSupermercado } from '../lib/supermercados.js'
+import { CLAVE_CUALQUIERA, CUALQUIERA } from '../lib/supermercados.js'
 import LogoSupermercado from './LogoSupermercado.jsx'
 import { formatoEuros, haceCuanto, leerCantidad } from '../lib/formato.js'
 import ItemLista from './ItemLista.jsx'
@@ -33,18 +32,11 @@ export default function ListaActual() {
   const [cuentaAbierta, setCuentaAbierta] = useState(false)
 
   const [preferencias, cambiarPreferencias] = usePreferenciasVista()
+  // Solo se agrupa (sin filtro): un filtro guardado de una versión anterior se ignora
   const vista = useMemo(
-    () => (datos ? organizarLista(datos, preferencias) : null),
-    [datos, preferencias],
+    () => (datos ? organizarLista(datos, { agrupar: preferencias.agrupar }) : null),
+    [datos, preferencias.agrupar],
   )
-  const supermercadoFiltrado = vista?.supermercados.find((s) => s.clave === vista.filtro)
-  const nombreFiltro = vista?.filtro
-    ? vista.filtro === SIN_SUPERMERCADO
-      ? 'sin supermercado'
-      : vista.filtro === CLAVE_CUALQUIERA
-        ? 'cualquier supermercado'
-        : nombreSupermercado(supermercadoFiltrado?.supermercado)
-    : null
 
   const onMarcar = useCallback((item) => marcar({ itemId: item.id, cogido: !item.cogido }), [marcar])
   const onEditar = useCallback((item) => setEditando(item), [])
@@ -85,7 +77,7 @@ export default function ListaActual() {
         </div>
       ) : (
         <>
-          <Totales totales={vista.totales} filtro={nombreFiltro} />
+          <Totales totales={vista.totales} />
 
           {datos.compra && <FranjaCompra compra={datos.compra} onFinalizar={() => setConfirmarFin(true)} />}
 
@@ -97,18 +89,10 @@ export default function ListaActual() {
             </div>
           ) : (
             <>
-              <ControlesVista
-                agrupar={preferencias.agrupar}
-                filtro={vista.filtro}
-                supermercados={vista.supermercados}
-                onAgrupar={(agrupar) => cambiarPreferencias({ agrupar })}
-                onFiltrar={(filtro) => cambiarPreferencias({ filtro })}
-              />
+              <ControlesVista agrupar={preferencias.agrupar} onAgrupar={(agrupar) => cambiarPreferencias({ agrupar })} />
 
               {vista.grupos.length === 0 && (
-                <p className="py-6 text-center text-sm text-texto-sec">
-                  {vista.filtro ? `No queda nada pendiente de ${nombreFiltro}.` : 'Todo cogido. ¡Buen trabajo!'}
-                </p>
+                <p className="py-6 text-center text-sm text-texto-sec">Todo cogido. ¡Buen trabajo!</p>
               )}
 
               {vista.grupos.map((grupo) => (
@@ -191,7 +175,7 @@ export default function ListaActual() {
 // Vista elegida (agrupar y filtro): se recuerda en este móvil. Es una
 // comodidad local; si el almacenamiento no está disponible, se usa la de serie.
 const CLAVE_VISTA = 'mi-lista:vista-lista'
-const VISTA_INICIAL = { agrupar: 'categoria', filtro: null }
+const VISTA_INICIAL = { agrupar: 'categoria' }
 
 function usePreferenciasVista() {
   const [preferencias, setPreferencias] = useState(() => {
@@ -215,91 +199,38 @@ function usePreferenciasVista() {
   return [preferencias, cambiar]
 }
 
-function ControlesVista({ agrupar, filtro, supermercados, onAgrupar, onFiltrar }) {
+function ControlesVista({ agrupar, onAgrupar }) {
   const opciones = [
     { valor: 'categoria', etiqueta: 'Categoría' },
     { valor: 'supermercado', etiqueta: 'Supermercado' },
   ]
 
   return (
-    <div className="space-y-2">
-      <div className="flex items-center gap-2 text-sm">
-        <span className="text-texto-sec">Agrupar por</span>
-        <div className="inline-flex rounded-xl border border-borde bg-tarjeta p-0.5" role="group" aria-label="Agrupar por">
-          {opciones.map((o) => (
-            <button
-              key={o.valor}
-              type="button"
-              onClick={() => onAgrupar(o.valor)}
-              aria-pressed={agrupar === o.valor}
-              className={`min-h-9 rounded-lg px-3 font-medium transition-colors ${
-                agrupar === o.valor ? 'bg-texto text-white' : 'text-texto-sec'
-              }`}
-            >
-              {o.etiqueta}
-            </button>
-          ))}
-        </div>
+    <div className="flex items-center gap-2 text-sm">
+      <span className="text-texto-sec">Agrupar por</span>
+      <div className="inline-flex rounded-xl border border-borde bg-tarjeta p-0.5" role="group" aria-label="Agrupar por">
+        {opciones.map((o) => (
+          <button
+            key={o.valor}
+            type="button"
+            onClick={() => onAgrupar(o.valor)}
+            aria-pressed={agrupar === o.valor}
+            className={`min-h-9 rounded-lg px-3 font-medium transition-colors ${
+              agrupar === o.valor ? 'bg-texto text-white' : 'text-texto-sec'
+            }`}
+          >
+            {o.etiqueta}
+          </button>
+        ))}
       </div>
-
-      {/* Filtro por supermercado (solo si algún producto de la lista lo tiene) */}
-      {supermercados.length > 0 && (
-        <div
-          className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 scrollbar-none"
-          role="group"
-          aria-label="Ver solo un supermercado"
-        >
-          <ChipFiltro activo={!filtro} onClick={() => onFiltrar(null)}>
-            Todos
-          </ChipFiltro>
-          {supermercados.map((s) => (
-            <ChipFiltro
-              key={s.clave}
-              activo={filtro === s.clave}
-              onClick={() => onFiltrar(filtro === s.clave ? null : s.clave)}
-            >
-              {s.clave === SIN_SUPERMERCADO ? (
-                'Sin supermercado'
-              ) : s.clave === CLAVE_CUALQUIERA ? (
-                <span className="inline-flex items-center gap-1.5">
-                  <LogoSupermercado supermercado={CUALQUIERA} tamano="sm" /> Cualquiera
-                </span>
-              ) : (
-                <LogoSupermercado supermercado={s.supermercado} tamano="sm" conNombre />
-              )}
-              {s.pendientes > 0 && <span className="text-xs opacity-70">{s.pendientes}</span>}
-            </ChipFiltro>
-          ))}
-        </div>
-      )}
     </div>
   )
 }
 
-function ChipFiltro({ activo, onClick, children }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={activo}
-      className={`flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border px-3 text-sm font-medium transition-colors ${
-        activo ? 'border-texto bg-texto text-white' : 'border-borde bg-tarjeta text-texto'
-      }`}
-    >
-      {children}
-    </button>
-  )
-}
-
-function Totales({ totales, filtro }) {
+function Totales({ totales }) {
   const { pendiente, cogido, sinPrecio } = totales
   return (
     <section aria-label="Totales" className="grid grid-cols-2 gap-3">
-      {filtro && (
-        <p className="col-span-2 -mb-1 px-1 text-xs text-texto-sec">
-          Totales de <span className="font-medium text-texto">{filtro}</span>
-        </p>
-      )}
       <div className="rounded-2xl border border-borde bg-tarjeta p-3">
         <p className="text-xs text-texto-sec">Pendiente</p>
         <p className="text-xl font-semibold tabular-nums">{formatoEuros(pendiente)}</p>
