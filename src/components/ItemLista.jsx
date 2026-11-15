@@ -40,7 +40,7 @@ function ItemLista({ item, onMarcar, onEditar, onFoto }) {
           )}
         </span>
         <span className="flex min-w-0 items-center gap-1.5 text-sm text-texto-sec">
-          <LogoSupermercado supermercado={producto.supermercado} tamano="xs" />
+          <LogoSupermercado supermercado={producto.supermercado} tamano="xs" ocultarCualquiera />
           <span className="truncate">
             {formatoCantidad(item.cantidad, producto.unidad)}
             {item.nota && <> · {item.nota}</>}

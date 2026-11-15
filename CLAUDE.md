@@ -106,7 +106,7 @@ mi-lista-compras/
 ## Funcionalidades
 
 ### Lista actual (`ListaActual.jsx`)
-- Productos agrupados por **categoría** (orden de pasillos) o por **supermercado**, a elegir con «Agrupar por». Fila de **filtro por supermercado** (logos) para ver solo lo de una tienda; los totales pasan a ser los de esa tienda. La elección se recuerda en el móvil (localStorage).
+- Productos agrupados por **categoría** (orden de pasillos) o por **supermercado**, a elegir con «Agrupar por». Fila de **filtro por supermercado** (logos) para ver solo lo de una tienda —los productos de «Cualquiera» también salen, porque se pueden comprar ahí—; los totales pasan a ser los de esa tienda. Agrupando por supermercado, «Cualquiera» tiene su grupo («En cualquier supermercado») tras las tiendas. La elección se recuerda en el móvil (localStorage).
 - Cada ítem muestra:
   - nombre y cantidad con su unidad (ej. "1,5 kg");
   - nota opcional;
@@ -126,11 +126,11 @@ mi-lista-compras/
 - Se elige el producto, la cantidad (su unidad viene del producto) y una nota opcional.
 - **Duplicado:** si el producto ya está **pendiente** en la lista, se abre `AvisoDuplicado`: "La leche ya está en la lista (2 ud, la añadió Luis)", con dos opciones: **Sumar cantidad** o **Fue un error**.
   - Si el producto está **cogido** en la compra actual, no cuenta como duplicado y se crea un pendiente nuevo.
-- **Producto que no existe:** aparece "Crear «X»" con nombre, categoría (por defecto *general*), unidad, **supermercado (obligatorio para todos; se elige con los botones de logos o se escribe)**, cantidad y nota. La BD también lo exige (`crear_producto_provisional` falla sin supermercado). Los **miembros no ven precio ni foto** (el owner los completa al revisarlo en Aprobaciones); el owner sí puede ponerlos opcionalmente. Se crea como **provisional** y solo vive en la lista hasta que el owner lo apruebe.
+- **Producto que no existe:** aparece "Crear «X»" con nombre, categoría (por defecto *general*), unidad, **supermercado (obligatorio para todos; se elige con los botones de logos o se escribe; por defecto «No lo sé / Cualquiera»)**, cantidad y nota. La BD también lo exige (`crear_producto_provisional` falla sin supermercado). Los **miembros no ven precio ni foto** (el owner los completa al revisarlo en Aprobaciones); el owner sí puede ponerlos opcionalmente. Se crea como **provisional** y solo vive en la lista hasta que el owner lo apruebe.
 
 ### Catálogo (`Catalogo.jsx`) — solo owner
 - Catálogo **común** a todas las casas, por categoría, con buscador y botón **+** para añadirlos rápido a la lista actual.
-- Los owners crean y editan productos (`FormProducto.jsx`): nombre, categoría, unidad y foto son comunes; el **precio y el supermercado** (dónde lo compra esa casa, con sugerencias de los ya usados) **son de su casa**. El supermercado se muestra con su **logo** (pequeño) en el catálogo, la ficha, el buscador y la lista: `lib/supermercados.js` reconoce las cadenas habituales en España por el nombre escrito y `public/supermercados/` guarda sus logos (empaquetados en la app: funcionan sin conexión y no se piden a terceros). Si no es una cadena conocida, se muestran sus iniciales. Al editar, las cadenas aparecen como botones con logo para elegir sin escribir. Borrar solo lo ve el admin de plataforma.
+- Los owners crean y editan productos (`FormProducto.jsx`): nombre, categoría, unidad y foto son comunes; el **precio y el supermercado** (dónde lo compra esa casa, con sugerencias de los ya usados) **son de su casa**. El supermercado se muestra con su **logo** (pequeño) en el catálogo, la ficha, el buscador y la lista: `lib/supermercados.js` reconoce las cadenas habituales en España por el nombre escrito y `public/supermercados/` guarda sus logos (empaquetados en la app: funcionan sin conexión y no se piden a terceros). Si no es una cadena conocida, se muestran sus iniciales. **«Cualquiera»** (se guarda ese texto; se reconocen variantes como «No lo sé») significa que se puede comprar en cualquier sitio: icono de tienda genérico y sin logo en las filas de la lista. Al editar, las cadenas aparecen como botones con logo para elegir sin escribir. Borrar solo lo ve el admin de plataforma.
 - Los miembros **no ven el catálogo**: buscan sus productos desde el **+** de la lista. (La sugerencia de foto/precio queda en el código y en la BD, pero sin acceso desde la UI de los miembros.)
 
 ### Aprobaciones (`Aprobaciones.jsx`) — solo owner

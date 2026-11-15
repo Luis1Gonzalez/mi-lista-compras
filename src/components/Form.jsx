@@ -17,6 +17,7 @@ import {
 import HojaInferior from './HojaInferior.jsx'
 import AvisoDuplicado from './AvisoDuplicado.jsx'
 import { CampoPrecio, CampoSupermercado, SelectorFoto, SelectorUnidad } from './FormProducto.jsx'
+import { CUALQUIERA } from '../lib/supermercados.js'
 import { Mensaje } from './PantallaAuth.jsx'
 import { FotoGrande, Miniatura } from './FotoModal.jsx'
 import LogoSupermercado from './LogoSupermercado.jsx'
@@ -152,7 +153,7 @@ function PasoBuscar({ texto, setTexto, ultimo, onElegir, onCrear }) {
                     )}
                   </span>
                   <span className="flex min-w-0 items-center gap-1.5 text-sm text-texto-sec">
-                    <LogoSupermercado supermercado={p.supermercado} tamano="xs" />
+                    <LogoSupermercado supermercado={p.supermercado} tamano="xs" ocultarCualquiera />
                     <span className="truncate">
                       {nombreCategoria.get(p.category_id)} ·{' '}
                       {p.precio != null ? `${formatoEuros(p.precio)}/${p.unidad}` : p.unidad}
@@ -271,7 +272,8 @@ function PasoCrear({ nombreInicial, onListo, onVolver, onElegirExistente }) {
   const [categoryId, setCategoryId] = useState(general?.id ?? '')
   const [unidad, setUnidad] = useState('ud')
   const [precio, setPrecio] = useState('')
-  const [supermercado, setSupermercado] = useState('')
+  // Por defecto "No lo sé / Cualquiera": siempre hay un valor (la BD lo exige)
+  const [supermercado, setSupermercado] = useState(CUALQUIERA)
   const [cantidad, setCantidad] = useState('1')
   const [nota, setNota] = useState('')
   const [foto, setFoto] = useState(null)

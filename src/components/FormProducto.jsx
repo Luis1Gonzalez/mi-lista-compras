@@ -8,7 +8,7 @@ import { UNIDADES, leerPrecio, normalizar } from '../lib/formato.js'
 import HojaInferior from './HojaInferior.jsx'
 import { Mensaje } from './PantallaAuth.jsx'
 import LogoSupermercado from './LogoSupermercado.jsx'
-import { NOMBRES_CADENAS, claveSupermercado, nombreSupermercado } from '../lib/supermercados.js'
+import { CUALQUIERA, ETIQUETA_CUALQUIERA, NOMBRES_CADENAS, claveSupermercado, esCualquiera, nombreSupermercado } from '../lib/supermercados.js'
 
 // El editor (y su librería) solo se descarga cuando se elige una foto
 const EditorFoto = lazy(() => import('./EditorFoto.jsx'))
@@ -155,7 +155,9 @@ export function CampoSupermercado({ id, valor, onChange, requerido = false, ayud
     .map((p) => p.supermercado)
     .filter(Boolean)
     .sort((a, b) => a.localeCompare(b, 'es'))
-  const lista = [...new Map([...usados, ...NOMBRES_CADENAS].map((s) => [claveSupermercado(s), s])).values()]
+  const lista = [
+    ...new Map([CUALQUIERA, ...usados, ...NOMBRES_CADENAS].map((s) => [claveSupermercado(s), s])).values(),
+  ]
   const hay = valor.trim() !== ''
 
   return (
@@ -207,7 +209,12 @@ function SugerenciasSupermercado({ lista, texto, onElegir }) {
   const q = normalizar(texto)
   const actual = claveSupermercado(texto)
   const visibles = lista.filter(
-    (s) => claveSupermercado(s) !== actual && (!q || normalizar(s).includes(q) || normalizar(nombreSupermercado(s)).includes(q)),
+    (s) =>
+      claveSupermercado(s) !== actual &&
+      (!q ||
+        normalizar(s).includes(q) ||
+        normalizar(nombreSupermercado(s)).includes(q) ||
+        (esCualquiera(s) && normalizar(ETIQUETA_CUALQUIERA).includes(q))),
   )
   if (visibles.length === 0) return null
 

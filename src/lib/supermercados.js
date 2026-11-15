@@ -41,6 +41,17 @@ const PATRONES = CADENAS.map((c) => ({
 
 const cache = new Map()
 
+// "No lo sé / Cualquiera": se puede comprar en cualquier sitio (o no se sabe).
+// Se guarda como el texto CUALQUIERA; se reconocen también variantes escritas a mano.
+export const CUALQUIERA = 'Cualquiera'
+export const CLAVE_CUALQUIERA = 'cualquiera'
+export const ETIQUETA_CUALQUIERA = 'No lo sé / Cualquiera'
+const VARIANTES_CUALQUIERA = new Set(['cualquiera', 'no lo se', 'no lo se / cualquiera', 'no se', 'cualquier supermercado', 'da igual'])
+
+export function esCualquiera(supermercado) {
+  return Boolean(supermercado) && VARIANTES_CUALQUIERA.has(normalizar(supermercado).replace(/\s+/g, ' '))
+}
+
 // Devuelve { slug, nombre, logo } o null si no es una cadena conocida
 export function cadenaDe(supermercado) {
   if (!supermercado) return null
@@ -56,10 +67,12 @@ export function cadenaDe(supermercado) {
 // escrito distinto ("Mercadona" y "mercadona centro" van juntos)
 export function claveSupermercado(supermercado) {
   if (!supermercado) return null
+  if (esCualquiera(supermercado)) return CLAVE_CUALQUIERA
   return cadenaDe(supermercado)?.slug ?? normalizar(supermercado)
 }
 
 // Nombre a mostrar: el oficial si es una cadena conocida
 export function nombreSupermercado(supermercado) {
+  if (esCualquiera(supermercado)) return CUALQUIERA
   return cadenaDe(supermercado)?.nombre ?? supermercado?.trim() ?? ''
 }

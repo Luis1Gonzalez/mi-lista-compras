@@ -1,4 +1,5 @@
-import { cadenaDe, nombreSupermercado } from '../lib/supermercados.js'
+import { Store } from 'lucide-react'
+import { ETIQUETA_CUALQUIERA, cadenaDe, esCualquiera, nombreSupermercado } from '../lib/supermercados.js'
 
 const TAMANOS = {
   xs: 'size-4 rounded-[4px] text-[8px]',
@@ -8,9 +9,30 @@ const TAMANOS = {
 }
 
 // Logo pequeño del supermercado. Si no es una cadena conocida, un distintivo
-// con sus iniciales. `conNombre` añade el nombre al lado.
-export default function LogoSupermercado({ supermercado, tamano = 'sm', conNombre = false }) {
+// con sus iniciales; si es "Cualquiera", un icono de tienda genérico.
+// `conNombre` añade el nombre al lado. `ocultarCualquiera` no pinta nada para
+// "Cualquiera" (en filas de la lista sería ruido repetido).
+export default function LogoSupermercado({ supermercado, tamano = 'sm', conNombre = false, ocultarCualquiera = false }) {
   if (!supermercado) return null
+  if (esCualquiera(supermercado)) {
+    if (ocultarCualquiera) return null
+    const icono = (
+      <span
+        title={ETIQUETA_CUALQUIERA}
+        aria-label={ETIQUETA_CUALQUIERA}
+        className={`inline-flex shrink-0 items-center justify-center border border-borde bg-fondo text-texto-sec ${TAMANOS[tamano]}`}
+      >
+        <Store className="size-[70%]" aria-hidden="true" />
+      </span>
+    )
+    if (!conNombre) return icono
+    return (
+      <span className="inline-flex min-w-0 items-center gap-1.5">
+        {icono}
+        <span className="truncate">{ETIQUETA_CUALQUIERA}</span>
+      </span>
+    )
+  }
   const cadena = cadenaDe(supermercado)
   const nombre = nombreSupermercado(supermercado)
   const iniciales = nombre

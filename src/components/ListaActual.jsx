@@ -10,7 +10,7 @@ import {
   useMarcarCogido,
   useQuitarItem,
 } from '../hooks/useListaActual.js'
-import { nombreSupermercado } from '../lib/supermercados.js'
+import { CLAVE_CUALQUIERA, CUALQUIERA, nombreSupermercado } from '../lib/supermercados.js'
 import LogoSupermercado from './LogoSupermercado.jsx'
 import { formatoEuros, haceCuanto, leerCantidad } from '../lib/formato.js'
 import ItemLista from './ItemLista.jsx'
@@ -41,7 +41,9 @@ export default function ListaActual() {
   const nombreFiltro = vista?.filtro
     ? vista.filtro === SIN_SUPERMERCADO
       ? 'sin supermercado'
-      : nombreSupermercado(supermercadoFiltrado?.supermercado)
+      : vista.filtro === CLAVE_CUALQUIERA
+        ? 'cualquier supermercado'
+        : nombreSupermercado(supermercadoFiltrado?.supermercado)
     : null
 
   const onMarcar = useCallback((item) => marcar({ itemId: item.id, cogido: !item.cogido }), [marcar])
@@ -117,6 +119,10 @@ export default function ListaActual() {
                   >
                     {grupo.categoria ? (
                       grupo.categoria.nombre
+                    ) : grupo.clave === CLAVE_CUALQUIERA ? (
+                      <span className="flex items-center gap-1.5 normal-case">
+                        <LogoSupermercado supermercado={CUALQUIERA} tamano="sm" /> En cualquier supermercado
+                      </span>
                     ) : grupo.supermercado ? (
                       <span className="normal-case">
                         <LogoSupermercado supermercado={grupo.supermercado} tamano="sm" conNombre />
@@ -254,6 +260,10 @@ function ControlesVista({ agrupar, filtro, supermercados, onAgrupar, onFiltrar }
             >
               {s.clave === SIN_SUPERMERCADO ? (
                 'Sin supermercado'
+              ) : s.clave === CLAVE_CUALQUIERA ? (
+                <span className="inline-flex items-center gap-1.5">
+                  <LogoSupermercado supermercado={CUALQUIERA} tamano="sm" /> Cualquiera
+                </span>
               ) : (
                 <LogoSupermercado supermercado={s.supermercado} tamano="sm" conNombre />
               )}

@@ -3,7 +3,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase.js'
 import { avisar, mensajeError } from '../lib/avisos.js'
 import { normalizar } from '../lib/formato.js'
-import { claveSupermercado, nombreSupermercado } from '../lib/supermercados.js'
+import { CLAVE_CUALQUIERA, claveSupermercado, nombreSupermercado } from '../lib/supermercados.js'
 import { CLAVE_PRODUCTOS, borrarFotos, useCategorias, useProductos } from './useCatalogo.js'
 import { useAuth, useMiembros } from './useAuth.js'
 
@@ -74,6 +74,7 @@ export function calcularTotales(items) {
 // Clave de filtro para los productos sin supermercado
 export const SIN_SUPERMERCADO = '__sin__'
 const claveDe = (item) => claveSupermercado(item.producto.supermercado) ?? SIN_SUPERMERCADO
+const posicionEspecial = (clave) => (clave === SIN_SUPERMERCADO ? 2 : clave === CLAVE_CUALQUIERA ? 1 : 0)
 
 // Organiza la lista para pintarla según la vista elegida:
 //   agrupar: 'categoria' (orden de pasillos) | 'supermercado'
@@ -88,16 +89,29 @@ export function organizarLista(datos, { agrupar = 'categoria', filtro = null } =
     if (!presentes.has(clave)) presentes.set(clave, { clave, supermercado: i.producto.supermercado ?? null, pendientes: 0 })
     if (!i.cogido) presentes.get(clave).pendientes++
   }
-  const conNombre = [...presentes.values()].filter((p) => p.clave !== SIN_SUPERMERCADO)
-  const supermercados = conNombre.length
-    ? [
-        ...conNombre.sort((a, b) => nombreSupermercado(a.supermercado).localeCompare(nombreSupermercado(b.supermercado), 'es')),
-        ...(presentes.has(SIN_SUPERMERCADO) ? [presentes.get(SIN_SUPERMERCADO)] : []),
-      ]
-    : []
+  const especiales = new Set([SIN_SUPERMERCADO, CLAVE_CUALQUIERA])
+  const tiendas = [...presentes.values()].filter((p) => !especiales.has(p.clave))
+  // Botones de filtro: tiendas concretas, luego "Cualquiera" y "Sin supermercado"
+  const supermercados =
+    tiendas.length || presentes.has(CLAVE_CUALQUIERA)
+      ? [
+          ...tiendas.sort((a, b) =>
+            nombreSupermercado(a.supermercado).localeCompare(nombreSupermercado(b.supermercado), 'es'),
+          ),
+          ...[CLAVE_CUALQUIERA, SIN_SUPERMERCADO].filter((c) => presentes.has(c)).map((c) => presentes.get(c)),
+        ]
+      : []
 
   const filtroValido = filtro && presentes.has(filtro) ? filtro : null
-  const visibles = filtroValido ? datos.items.filter((i) => claveDe(i) === filtroValido) : datos.items
+  // Filtrando por una tienda concreta también salen los de "Cualquiera":
+  // se pueden comprar ahí
+  const incluyeCualquiera = filtroValido && !especiales.has(filtroValido)
+  const visibles = filtroValido
+    ? datos.items.filter((i) => {
+        const clave = claveDe(i)
+        return clave === filtroValido || (incluyeCualquiera && clave === CLAVE_CUALQUIERA)
+      })
+    : datos.items
   const pendientes = visibles.filter((i) => !i.cogido)
 
   let grupos
@@ -119,9 +133,10 @@ export function organizarLista(datos, { agrupar = 'categoria', filtro = null } =
             porNombre(a, b),
         ),
       }))
+      // Tiendas concretas por nombre; después "Cualquiera" y al final "Sin supermercado"
       .sort(
         (a, b) =>
-          Number(a.clave === SIN_SUPERMERCADO) - Number(b.clave === SIN_SUPERMERCADO) ||
+          posicionEspecial(a.clave) - posicionEspecial(b.clave) ||
           nombreSupermercado(a.supermercado).localeCompare(nombreSupermercado(b.supermercado), 'es'),
       )
   } else {

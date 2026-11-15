@@ -127,7 +127,7 @@ export default function Catalogo() {
                       <span className="min-w-0">
                         <span className="block truncate font-medium">{p.nombre}</span>
                         <span className="flex items-center gap-1.5 truncate text-sm text-texto-sec">
-                          <LogoSupermercado supermercado={p.supermercado} tamano="xs" />
+                          <LogoSupermercado supermercado={p.supermercado} tamano="xs" ocultarCualquiera />
                           {p.precio != null ? `${formatoEuros(p.precio)}/${p.unidad}` : `Sin precio · ${p.unidad}`}
                           {enLista && (
                             <span className="inline-flex items-center gap-0.5 text-menta-borde">
