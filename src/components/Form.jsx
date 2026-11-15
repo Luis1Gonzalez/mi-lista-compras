@@ -142,7 +142,7 @@ function PasoBuscar({ texto, setTexto, ultimo, onElegir, onCrear }) {
           return (
             <li key={p.id}>
               <button type="button" onClick={() => onElegir(p)} className="flex min-h-14 w-full items-center gap-3 py-2.5 text-left">
-                <Miniatura path={p.foto_path} nombre={p.nombre} />
+                <Miniatura path={p.foto_path} nombre={p.nombre} categoria={nombreCategoria.get(p.category_id)} />
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-2">
                     <span className="truncate font-medium">{p.nombre}</span>

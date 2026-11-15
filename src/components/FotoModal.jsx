@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ImageOff, LoaderCircle, Package, X } from 'lucide-react'
+import { Beef, ImageOff, LoaderCircle, Package, X } from 'lucide-react'
 import { useFotoUrl } from '../hooks/useCatalogo.js'
+import { normalizar } from '../lib/formato.js'
 
 // Foto a pantalla completa
 export default function FotoModal({ path, titulo, onCerrar }) {
@@ -80,15 +81,20 @@ export function FotoGrande({ path, nombre, alto = 'h-52' }) {
 
 const TAMANOS = { sm: 'size-10 rounded-lg', md: 'size-14 rounded-xl', lg: 'size-24 rounded-xl' }
 
-// Miniatura con placeholder si no hay foto
-export function Miniatura({ path, nombre, tamano = 'sm' }) {
+// Categorías de carne (y afines) usan un filete como dibujo cuando no hay foto
+const esCategoriaCarne = (categoria) => /carn|pollo|aves|embutido/.test(normalizar(categoria))
+
+// Miniatura con dibujo de relleno si no hay foto: un filete en las categorías
+// de carne y una cajita en el resto (mismo tamaño, línea y gris)
+export function Miniatura({ path, nombre, categoria, tamano = 'sm' }) {
   const { data: url } = useFotoUrl(path)
+  const Relleno = esCategoriaCarne(categoria) ? Beef : Package
   return (
     <span className={`flex shrink-0 items-center justify-center overflow-hidden bg-fondo ${TAMANOS[tamano]}`}>
       {url ? (
         <img src={url} crossOrigin="anonymous" alt={nombre} loading="lazy" className="size-full object-cover" />
       ) : (
-        <Package className="size-5 text-borde" aria-hidden="true" />
+        <Relleno className="size-5 text-borde" aria-hidden="true" />
       )}
     </span>
   )

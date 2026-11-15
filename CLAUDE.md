@@ -110,7 +110,7 @@ mi-lista-compras/
 - Cada ítem muestra:
   - nombre y cantidad con su unidad (ej. "1,5 kg");
   - nota opcional;
-  - miniatura de la foto (al tocarla abre `FotoModal`);
+  - miniatura de la foto (al tocarla abre `FotoModal`). Sin foto, dibujo de relleno en gris claro: un **filete** si la categoría es de carne (carnes, pollo, aves, embutidos) y una **cajita** en el resto;
   - puntico de color de quien lo añadió;
   - etiqueta discreta **"nuevo"** si el producto es provisional.
 - Un toque en el check lo marca como **cogido**: queda tachado, **en gris**, y pasa a una sección **«Cogidos»** al final de la lista (el último cogido arriba). Se puede desmarcar.

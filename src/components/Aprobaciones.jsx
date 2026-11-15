@@ -128,10 +128,10 @@ function TarjetaProvisional({ producto, categoria, autor, enLista, onRevisar, on
       <div className="flex items-start gap-3">
         {producto.foto_path ? (
           <button type="button" onClick={onFoto} aria-label={`Ver foto de ${producto.nombre}`}>
-            <Miniatura path={producto.foto_path} nombre={producto.nombre} tamano="md" />
+            <Miniatura path={producto.foto_path} nombre={producto.nombre} categoria={categoria} tamano="md" />
           </button>
         ) : (
-          <Miniatura nombre={producto.nombre} tamano="md" />
+          <Miniatura nombre={producto.nombre} categoria={categoria} tamano="md" />
         )}
         <div className="min-w-0 flex-1">
           <p className="truncate font-medium">{producto.nombre}</p>
