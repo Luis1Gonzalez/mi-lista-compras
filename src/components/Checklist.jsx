@@ -11,6 +11,8 @@ import {
   useReiniciarChecklist,
 } from '../hooks/useChecklists.js'
 import { avisar } from '../lib/avisos.js'
+import { useAuth } from '../hooks/useAuth.js'
+import HojaInferior from './HojaInferior.jsx'
 import { normalizar } from '../lib/formato.js'
 
 // Icono según el nombre de la lista (llama para la parrilla)
@@ -29,6 +31,8 @@ export default function Checklist() {
   const quitar = useQuitarDeChecklist(id)
   const reiniciar = useReiniciarChecklist(id)
   const [texto, setTexto] = useState('')
+  const [quitando, setQuitando] = useState(null)
+  const { esOwner } = useAuth()
 
   const lista = listas?.find((l) => l.id === id)
   if (!cargandoListas && listas && !lista) return <Navigate to="/" replace />
@@ -145,19 +149,45 @@ export default function Checklist() {
                     </span>
                     <span className={`truncate font-medium ${item.marcado ? 'line-through' : ''}`}>{item.texto}</span>
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => quitar.mutate({ id: item.id })}
-                    aria-label={`Quitar ${item.texto} de la lista`}
-                    className="flex size-11 shrink-0 items-center justify-center rounded-full text-texto-sec"
-                  >
-                    <X className="size-5" />
-                  </button>
+                  {/* Quitar: solo el owner de la casa (también lo exige la BD) y con confirmación */}
+                  {esOwner && (
+                    <button
+                      type="button"
+                      onClick={() => setQuitando(item)}
+                      aria-label={`Quitar ${item.texto} de la lista`}
+                      className="flex size-11 shrink-0 items-center justify-center rounded-full text-texto-sec"
+                    >
+                      <X className="size-5" />
+                    </button>
+                  )}
                 </li>
               ))}
             </ul>
           )}
         </>
+      )}
+
+      {quitando && (
+        <HojaInferior titulo="¿Quitar de la lista?" onCerrar={() => setQuitando(null)}>
+          <p className="text-sm text-texto-sec">
+            «{quitando.texto}» dejará de aparecer en la lista {lista?.nombre ?? ''}, también para el resto de la casa.
+          </p>
+          <div className="mt-5 space-y-3">
+            <button
+              type="button"
+              className="boton-principal bg-rosa-borde"
+              onClick={() => {
+                quitar.mutate({ id: quitando.id }, { onSuccess: () => avisar(`«${quitando.texto}» quitado`) })
+                setQuitando(null)
+              }}
+            >
+              Quitar
+            </button>
+            <button type="button" className="boton-secundario" onClick={() => setQuitando(null)}>
+              Cancelar
+            </button>
+          </div>
+        </HojaInferior>
       )}
     </main>
   )
