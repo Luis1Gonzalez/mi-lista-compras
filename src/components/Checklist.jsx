@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Navigate, useParams } from 'react-router-dom'
-import { Check, Flame, ListChecks, LoaderCircle, Plus, RotateCcw, X } from 'lucide-react'
+import { Check, CheckCheck, Flame, ListChecks, LoaderCircle, Plus, RotateCcw, X } from 'lucide-react'
 import {
   nuevoId,
   useAgregarAChecklist,
@@ -90,26 +90,37 @@ export default function Checklist() {
           </form>
 
           {items.length > 0 && (
-            <div className="flex items-center justify-between gap-3 px-1">
-              <p className="text-sm text-texto-sec">
-                {pendientes.length === 0 ? (
-                  <span className="font-medium text-menta-borde">¡Todo listo!</span>
-                ) : (
-                  <>
-                    <span className="font-medium text-texto">{listos.length}</span> de {items.length} preparados
-                  </>
+            pendientes.length === 0 ? (
+              // Todo marcado: "Todo listo" desmarca la lista para la próxima vez
+              // (no borra nada; los elementos se quedan siempre)
+              <button
+                type="button"
+                onClick={() =>
+                  reiniciar.mutate(undefined, {
+                    onSuccess: () => avisar('¡A disfrutar! La lista queda preparada para la próxima vez'),
+                  })
+                }
+                disabled={reiniciar.isPending}
+                className="boton-principal bg-menta-borde"
+              >
+                <CheckCheck className="size-5" aria-hidden="true" /> Todo listo
+              </button>
+            ) : (
+              <div className="flex items-center justify-between gap-3 px-1">
+                <p className="text-sm text-texto-sec">
+                  <span className="font-medium text-texto">{listos.length}</span> de {items.length} preparados
+                </p>
+                {listos.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => reiniciar.mutate(undefined, { onSuccess: () => avisar('Todo desmarcado') })}
+                    className="flex min-h-10 items-center gap-1.5 rounded-xl border border-borde bg-tarjeta px-3 text-sm font-medium"
+                  >
+                    <RotateCcw className="size-4" /> Desmarcar todo
+                  </button>
                 )}
-              </p>
-              {listos.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => reiniciar.mutate(undefined, { onSuccess: () => avisar('Todo desmarcado para la próxima vez') })}
-                  className="flex min-h-10 items-center gap-1.5 rounded-xl border border-borde bg-tarjeta px-3 text-sm font-medium"
-                >
-                  <RotateCcw className="size-4" /> Empezar de nuevo
-                </button>
-              )}
-            </div>
+              </div>
+            )
           )}
 
           {items.length === 0 ? (

@@ -122,7 +122,7 @@ mi-lista-compras/
   - **Finalizar** (botón o automático a las **12 h** de iniciarse): se borran los cogidos, los pendientes se quedan para la próxima y se borran los productos provisionales que ya no tengan ítems en la lista.
 
 ### Listas de comprobación (`Checklist.jsx`, ruta `/listas/:id`)
-- Listas **reutilizables de una casa** (hoy solo «Parrilla», en la casa de Luis): cosas que llevar que se quedan siempre; se marcan al prepararlo todo (lo marcado baja al final, en gris) y **«Empezar de nuevo»** las desmarca para la próxima vez.
+- Listas **reutilizables de una casa** (hoy solo «Parrilla», en la casa de Luis): cosas que llevar que se quedan siempre; se marcan al prepararlo todo (lo marcado baja al final, en gris). Con todo marcado aparece **«Todo listo»**: desmarca la lista entera para la próxima vez (**nunca borra elementos**; solo se quitan con su X). Con algo marcado, «Desmarcar todo» hace lo mismo.
 - Son textos libres (no productos del catálogo), sin repetidos. Cualquier miembro de la casa añade, marca y quita. Las listas en sí **solo se crean por SQL** (no hay botón en la app); la migración 13 creó «Parrilla» para la casa del admin de plataforma.
 - Pestaña en la Navbar justo después de Lista (icono de llama si el nombre es de parrilla/barbacoa/asado). Los **miembros** ven la Navbar (Lista + estas listas) solo si su casa tiene alguna.
 - Tablas `checklists` (casa, nombre) y `checklist_items` (lista, casa, texto, marcado), con RLS por hogar y en Realtime.
