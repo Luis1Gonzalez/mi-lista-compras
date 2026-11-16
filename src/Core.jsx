@@ -10,6 +10,7 @@ import EstadoConexion from './components/EstadoConexion.jsx'
 import { useAuth } from './hooks/useAuth.js'
 import { useRealtime } from './hooks/useRealtime.js'
 import { useLimpiezaAutomatica } from './hooks/useCatalogo.js'
+import { useChecklists } from './hooks/useChecklists.js'
 
 // Pantallas de uso ocasional: se cargan al entrar en ellas (el service worker
 // las tiene igualmente precacheadas, así que también abren sin conexión)
@@ -18,6 +19,7 @@ const Restablecer = lazy(() => import('./components/Restablecer.jsx'))
 const Catalogo = lazy(() => import('./components/Catalogo.jsx'))
 const Aprobaciones = lazy(() => import('./components/Aprobaciones.jsx'))
 const Ajustes = lazy(() => import('./components/Ajustes.jsx'))
+const Checklist = lazy(() => import('./components/Checklist.jsx'))
 
 function Cargando() {
   return (
@@ -38,6 +40,10 @@ function LayoutPrivado() {
   const contenidoRef = useRef(null)
   useRealtime(miembro?.household_id)
   useLimpiezaAutomatica()
+  // Barra inferior: siempre para el owner; para los miembros, solo si la casa
+  // tiene alguna lista de comprobación (si no, solo usan la Lista)
+  const { data: checklists = [] } = useChecklists()
+  const conNavbar = esOwner || checklists.length > 0
 
   // Cada pestaña empieza arriba (el contenedor desplazable es compartido)
   useEffect(() => {
@@ -49,13 +55,13 @@ function LayoutPrivado() {
       <EstadoConexion />
       <div
         ref={contenidoRef}
-        className={`min-h-0 flex-1 overflow-y-auto overscroll-contain ${esOwner ? '' : 'pb-[env(safe-area-inset-bottom)]'}`}
+        className={`min-h-0 flex-1 overflow-y-auto overscroll-contain ${conNavbar ? '' : 'pb-[env(safe-area-inset-bottom)]'}`}
       >
         <Suspense fallback={<Cargando />}>
           <Outlet />
         </Suspense>
       </div>
-      {esOwner && <Navbar />}
+      {conNavbar && <Navbar />}
     </div>
   )
 }
@@ -74,6 +80,8 @@ export default function Core() {
           <Route element={<RutaProtegida />}>
             <Route element={<LayoutPrivado />}>
               <Route path="/" element={<ListaActual />} />
+              {/* Listas de comprobación de la casa (p. ej. Parrilla): para toda la familia */}
+              <Route path="/listas/:id" element={<Checklist />} />
               {/* Solo owner (un miembro que entre por URL vuelve a la Lista) */}
               <Route element={<RutaProtegida soloOwner />}>
                 <Route path="/catalogo" element={<Catalogo />} />

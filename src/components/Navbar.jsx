@@ -2,18 +2,27 @@ import { NavLink } from 'react-router-dom'
 import { BookOpen, ClipboardCheck, ListChecks, Settings } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth.js'
 import { usePendientesAprobacion } from '../hooks/useSugerencias.js'
+import { useChecklists } from '../hooks/useChecklists.js'
+import { iconoChecklist } from './Checklist.jsx'
 
-const ENLACES = [
-  { to: '/', etiqueta: 'Lista', Icono: ListChecks, end: true },
+const SOLO_OWNER = [
   { to: '/catalogo', etiqueta: 'Catálogo', Icono: BookOpen },
-  { to: '/aprobaciones', etiqueta: 'Aprobaciones', Icono: ClipboardCheck, soloOwner: true },
+  { to: '/aprobaciones', etiqueta: 'Aprobaciones', Icono: ClipboardCheck },
   { to: '/ajustes', etiqueta: 'Ajustes', Icono: Settings },
 ]
 
+// Lista, las listas de comprobación de la casa (p. ej. Parrilla) y, para el
+// owner, Catálogo, Aprobaciones y Ajustes. Los miembros solo la ven si su
+// casa tiene alguna lista de comprobación (si no, solo usan la Lista).
 export default function Navbar() {
   const { esOwner } = useAuth()
   const pendientes = usePendientesAprobacion()
-  const visibles = ENLACES.filter((e) => !e.soloOwner || esOwner)
+  const { data: checklists = [] } = useChecklists()
+  const visibles = [
+    { to: '/', etiqueta: 'Lista', Icono: ListChecks, end: true },
+    ...checklists.map((c) => ({ to: `/listas/${c.id}`, etiqueta: c.nombre, Icono: iconoChecklist(c.nombre) })),
+    ...(esOwner ? SOLO_OWNER : []),
+  ]
 
   return (
     <nav
@@ -46,7 +55,7 @@ export default function Navbar() {
                       </span>
                     )}
                   </span>
-                  <span>
+                  <span className="max-w-full truncate px-1">
                     {etiqueta}
                     {to === '/aprobaciones' && pendientes > 0 && <span className="sr-only"> ({pendientes} pendientes)</span>}
                   </span>

@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase.js'
 import { CLAVE_HOGAR, CLAVE_LISTA } from './useListaActual.js'
 import { CLAVE_PRODUCTOS, CLAVE_SUGERENCIAS } from './useCatalogo.js'
+import { CLAVE_CHECKLISTS } from './useChecklists.js'
 
 // Escucha los cambios del hogar y refresca las consultas afectadas.
 // RLS filtra los eventos: solo llegan los del propio hogar.
@@ -65,6 +66,16 @@ export function useRealtime(householdId) {
       )
       .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'sugerencias' }, () =>
         refrescar(CLAVE_SUGERENCIAS),
+      )
+      // Listas de comprobación (Parrilla...): cualquier cambio refresca sus elementos
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'checklist_items', filter: filtro }, () =>
+        refrescar(['checklist']),
+      )
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'checklist_items' }, () =>
+        refrescar(['checklist']),
+      )
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'checklists', filter: filtro }, () =>
+        refrescar(CLAVE_CHECKLISTS),
       )
       .on(
         'postgres_changes',

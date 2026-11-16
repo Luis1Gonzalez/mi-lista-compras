@@ -121,6 +121,12 @@ mi-lista-compras/
   - Mientras hay compra activa se muestra una franja: "Compra en curso · iniciada por X hace N min · **Finalizar compra**".
   - **Finalizar** (botón o automático a las **12 h** de iniciarse): se borran los cogidos, los pendientes se quedan para la próxima y se borran los productos provisionales que ya no tengan ítems en la lista.
 
+### Listas de comprobación (`Checklist.jsx`, ruta `/listas/:id`)
+- Listas **reutilizables de una casa** (hoy solo «Parrilla», en la casa de Luis): cosas que llevar que se quedan siempre; se marcan al prepararlo todo (lo marcado baja al final, en gris) y **«Empezar de nuevo»** las desmarca para la próxima vez.
+- Son textos libres (no productos del catálogo), sin repetidos. Cualquier miembro de la casa añade, marca y quita. Las listas en sí **solo se crean por SQL** (no hay botón en la app); la migración 13 creó «Parrilla» para la casa del admin de plataforma.
+- Pestaña en la Navbar justo después de Lista (icono de llama si el nombre es de parrilla/barbacoa/asado). Los **miembros** ven la Navbar (Lista + estas listas) solo si su casa tiene alguna.
+- Tablas `checklists` (casa, nombre) y `checklist_items` (lista, casa, texto, marcado), con RLS por hogar y en Realtime.
+
 ### Añadir a la lista (`Form.jsx`)
 - Hoja que sube desde abajo con buscador y **autocompletado** sobre el catálogo (sin distinguir mayúsculas ni tildes).
 - Se elige el producto, la cantidad (su unidad viene del producto) y una nota opcional.
@@ -342,7 +348,7 @@ Se va poco la señal, pero la app tiene que aguantarlo:
   - objetivos táctiles grandes (check de al menos 44 px);
   - botón flotante "+" para añadir;
   - hojas que suben desde abajo para los formularios;
-  - Navbar inferior **solo para el owner**: **Lista**, **Catálogo**, **Aprobaciones** y **Ajustes**. Los miembros no tienen Navbar (solo usan la Lista).
+  - Navbar inferior para el owner: **Lista**, sus listas de comprobación (p. ej. **Parrilla**), **Catálogo**, **Aprobaciones** y **Ajustes**. Los miembros solo tienen Navbar si su casa tiene listas de comprobación (Lista + esas listas).
 - Los cogidos se muestran con `line-through`, en gris y agrupados al final de la lista.
 
 ---

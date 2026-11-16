@@ -32,6 +32,7 @@ export function mensajeError(error) {
   }
   // Choques de unicidad que puede provocar el usuario: nombres repetidos
   if (error?.code === '23505') {
+    if (/checklist/i.test(texto)) return 'Eso ya está en la lista'
     return /categor/i.test(texto) ? 'Ya existe una categoría con ese nombre' : 'Ya existe un producto con ese nombre'
   }
   if (error?.code === '23514' && /categor/i.test(texto)) return 'El nombre debe tener entre 1 y 30 caracteres'
