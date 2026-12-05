@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Navigate, useParams } from 'react-router-dom'
-import { Check, CheckCheck, Flame, ListChecks, LoaderCircle, Plus, RotateCcw, X } from 'lucide-react'
+import { Check, CheckCheck, LoaderCircle, Plus, RotateCcw, X } from 'lucide-react'
 import {
   nuevoId,
   useAgregarAChecklist,
@@ -14,11 +14,7 @@ import { avisar } from '../lib/avisos.js'
 import { useAuth } from '../hooks/useAuth.js'
 import HojaInferior from './HojaInferior.jsx'
 import { normalizar } from '../lib/formato.js'
-
-// Icono según el nombre de la lista (llama para la parrilla)
-export function iconoChecklist(nombre) {
-  return /parrill|barbacoa|asado/.test(normalizar(nombre)) ? Flame : ListChecks
-}
+import { iconoChecklist } from '../lib/checklists.js'
 
 // Lista de comprobación de la casa: lo pendiente arriba, lo ya preparado
 // abajo en gris; "Empezar de nuevo" lo desmarca todo para la próxima vez

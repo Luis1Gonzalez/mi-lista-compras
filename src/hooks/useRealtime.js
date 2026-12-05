@@ -30,6 +30,9 @@ export function useRealtime(householdId) {
       }
     }
 
+    // Lo que hay que releer al (re)conectar, por si nos perdimos eventos
+    const TODAS = [CLAVE_LISTA, CLAVE_PRODUCTOS, CLAVE_HOGAR, CLAVE_SUGERENCIAS, CLAVE_CHECKLISTS, ['checklist']]
+
     const filtro = `household_id=eq.${householdId}`
     const canal = supabase
       .channel(`hogar-${householdId}`)
@@ -84,12 +87,12 @@ export function useRealtime(householdId) {
       )
       .subscribe((estado) => {
         // Al (re)conectar puede que nos hayamos perdido eventos
-        if (estado === 'SUBSCRIBED') refrescar(CLAVE_LISTA, CLAVE_PRODUCTOS, CLAVE_HOGAR, CLAVE_SUGERENCIAS)
+        if (estado === 'SUBSCRIBED') refrescar(...TODAS)
       })
 
     // Al volver la señal: refrescar todo (Realtime se reconecta solo y,
     // al hacerlo, el callback de subscribe vuelve a refrescar)
-    const alVolver = () => refrescar(CLAVE_LISTA, CLAVE_PRODUCTOS, CLAVE_HOGAR, CLAVE_SUGERENCIAS)
+    const alVolver = () => refrescar(...TODAS)
     window.addEventListener('online', alVolver)
 
     return () => {

@@ -3,7 +3,7 @@ import { BookOpen, ClipboardCheck, ListChecks, Settings } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth.js'
 import { usePendientesAprobacion } from '../hooks/useSugerencias.js'
 import { useChecklists } from '../hooks/useChecklists.js'
-import { iconoChecklist } from './Checklist.jsx'
+import { iconoChecklist } from '../lib/checklists.js'
 
 const SOLO_OWNER = [
   { to: '/catalogo', etiqueta: 'Catálogo', Icono: BookOpen },
