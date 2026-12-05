@@ -17,7 +17,7 @@ begin;
 
 do $$
 declare
-  v_email      text := 'EMAIL_DE_FARID@ejemplo.com';   -- <<< pon aquí su email
+  v_email      text := 'EMAIL_DEL_MIEMBRO@ejemplo.com'; -- <<< pon aquí su email
   v_nombre_casa text := null;                          -- opcional: 'Casa de los ...'
   v_uid        uuid;
   v_nombre     text;
