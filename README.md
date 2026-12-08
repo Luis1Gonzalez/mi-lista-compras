@@ -2,7 +2,7 @@
 
 PWA de lista de la compra compartida para la familia. Cualquiera de la casa añade productos y quien va al supermercado los marca a medida que los coge, con los cambios en tiempo real en todos los móviles.
 
-La uso en mi casa a diario. El registro es solo por invitación, así que no hay demo pública.
+El registro es solo por invitación, así que no hay demo pública.
 
 ## Qué hace
 
